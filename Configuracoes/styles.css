@@ -1,0 +1,629 @@
+/* =========================================================
+   CONFIGURAÇÕES — estilos só desta tela.
+   Cores, menu, topo e títulos ficam em ../Compartilhado/layout.css
+   ========================================================= */
+
+/* Cores que só esta tela usa */
+:root {
+  --erro: #dc2626;
+}
+
+:root[data-theme="dark"] {
+  --erro: #f87171;
+}
+
+/* Tudo num cartão só, compacto */
+.settings-page {
+  max-width: 880px;
+  padding-top: 16px;
+}
+
+/* Texto só para leitores de tela (não aparece) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+
+/* =========================================================
+   1. ABAS
+   Usadas na janela de edição (Dados / Senha).
+   A aba escolhida fica verde, com uma linha verde embaixo.
+   ========================================================= */
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--borda);
+  overflow-x: auto; /* se não couber, as abas rolam para o lado */
+  scrollbar-width: none;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  background: none;
+  border: 0;
+  color: var(--texto-claro);
+  font: inherit;
+  font-size: 13.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tab:hover {
+  color: var(--texto);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--verde);
+  outline-offset: -2px;
+  border-radius: 6px 6px 0 0;
+}
+
+.tab.selected {
+  color: var(--verde);
+  box-shadow: inset 0 -2px 0 var(--verde); /* linha verde embaixo da aba */
+  font-weight: 600;
+}
+
+
+/* =========================================================
+   2. CONTEÚDO DE CADA ABA
+   ========================================================= */
+/* Início: um botão (cartão) para cada assunto, lado a lado */
+.settings-home {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 180px);
+  gap: 10px;
+}
+
+.settings-home[hidden],
+.tab-panel[hidden] {
+  display: none;
+}
+
+.settings-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--branco);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-button:hover {
+  border-color: var(--verde);
+}
+
+.settings-button:focus-visible {
+  outline: 2px solid var(--verde);
+  outline-offset: 2px;
+}
+
+/* Quadradinho verde-claro com o ícone, igual aos cartões do Início */
+.settings-button-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  background: var(--verde-claro);
+  border-radius: 8px;
+}
+
+.settings-button-icon svg,
+.settings-button-arrow,
+.back-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--verde);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.settings-button-text {
+  flex: 1;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.settings-button-arrow {
+  flex-shrink: 0;
+  stroke: var(--texto-claro);
+}
+
+/* "< Configurações": volta para o início */
+.back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 10px -4px;
+  padding: 4px 6px;
+  background: none;
+  color: var(--texto-claro);
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.back-button:hover {
+  color: var(--verde);
+}
+
+.back-button:focus-visible {
+  outline: 2px solid var(--verde);
+}
+
+.back-button svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+}
+
+/* Cartão com o conteúdo da aba */
+.panel-card {
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* Título da aba à esquerda e busca à direita */
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 15px;
+}
+
+.panel-subtitle {
+  margin: 2px 0 0;
+  color: var(--texto-claro);
+  font-size: 12.5px;
+}
+
+.search {
+  width: 220px;
+  height: 32px;
+  padding: 0 10px;
+  background: var(--fundo);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.search:focus {
+  border-color: var(--verde);
+}
+
+
+/* =========================================================
+   3. TABELA DE USUÁRIOS
+   ========================================================= */
+.users-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.users-table th {
+  padding: 8px 16px;
+  background: var(--fundo);
+  color: var(--texto-claro);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.users-table td {
+  padding: 8px 16px;
+  border-top: 1px solid var(--borda);
+  vertical-align: middle;
+}
+
+.users-table tbody tr:hover {
+  background: var(--fundo);
+}
+
+/* Bolinha com a inicial antes do nome */
+.user-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 500;
+}
+
+.initial {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  background: var(--verde-claro);
+  color: var(--verde);
+  border-radius: 50%;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--texto-claro);
+}
+
+.actions-cell {
+  width: 1%; /* coluna só do tamanho do botão */
+  text-align: right;
+}
+
+.empty {
+  margin: 0;
+  padding: 24px 16px;
+  color: var(--texto-claro);
+  font-size: 13px;
+  text-align: center;
+}
+
+.empty[hidden] {
+  display: none;
+}
+
+
+/* =========================================================
+   4. BOTÕES
+   ========================================================= */
+.btn-primary,
+.btn-secondary,
+.btn-small {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: var(--verde);
+  color: #ffffff;
+  border: 0;
+  font-weight: 600;
+}
+
+/* No modo escuro o verde é claro: texto escuro para dar contraste */
+:root[data-theme="dark"] .btn-primary {
+  color: #0f1115;
+}
+
+.btn-primary:hover {
+  filter: brightness(0.95);
+}
+
+.btn-secondary,
+.btn-small {
+  background: var(--branco);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+}
+
+.btn-small {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+.btn-secondary:hover,
+.btn-small:hover {
+  border-color: var(--verde);
+  color: var(--verde);
+}
+
+.btn-primary:focus-visible,
+.btn-secondary:focus-visible,
+.btn-small:focus-visible {
+  outline: 2px solid var(--verde);
+  outline-offset: 2px;
+}
+
+
+/* =========================================================
+   5. JANELA DE EDIÇÃO
+   ========================================================= */
+.modal {
+  width: min(400px, calc(100vw - 32px));
+  padding: 0;
+  background: var(--branco);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+}
+
+.modal::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 6px;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modal-close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  background: none;
+  color: var(--texto-claro);
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  background: var(--fundo);
+  color: var(--texto);
+}
+
+.modal-close svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.modal-tabs {
+  padding: 0 12px;
+}
+
+.modal-body {
+  padding: 14px 16px 4px;
+}
+
+.modal-panel[hidden] {
+  display: none;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px 16px;
+}
+
+.modal-actions[hidden] {
+  display: none;
+}
+
+/* Pergunta "Confirma a troca da senha?" */
+.confirm-box {
+  margin: 0 16px 16px;
+  padding: 12px 12px 0;
+  background: var(--verde-claro);
+  border-radius: 8px;
+  font-size: 13.5px;
+}
+
+.confirm-box[hidden] {
+  display: none;
+}
+
+.confirm-box p {
+  margin: 0;
+}
+
+.confirm-box .modal-actions {
+  padding: 10px 0 12px;
+}
+
+
+/* =========================================================
+   6. CAMPOS
+   ========================================================= */
+.field label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.optional {
+  color: var(--texto-claro);
+  font-weight: 400;
+}
+
+.field input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  background: var(--fundo);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+}
+
+.field input:focus {
+  border-color: var(--verde);
+}
+
+.field input:disabled {
+  opacity: 0.6;
+}
+
+/* Campo com erro: borda vermelha (a classe é colocada pelo script.js) */
+.field input.invalid {
+  border-color: var(--erro);
+}
+
+/* Texto de erro embaixo de cada campo (reserva espaço para não pular) */
+.error {
+  display: block;
+  min-height: 16px;
+  margin: 2px 0 6px;
+  color: var(--erro);
+  font-size: 12px;
+}
+
+.hint {
+  margin: 0 0 10px;
+  color: var(--texto-claro);
+  font-size: 12.5px;
+}
+
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--texto-claro);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.checkbox input {
+  accent-color: var(--verde); /* cor da caixinha marcada */
+}
+
+
+/* =========================================================
+   7. AVISO RÁPIDO (canto de baixo da tela)
+   ========================================================= */
+.toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 30;
+  max-width: 360px;
+  padding: 10px 14px;
+  background: var(--texto);
+  color: var(--branco);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  font-size: 13.5px;
+}
+
+.toast.fail {
+  background: var(--erro);
+  color: #ffffff;
+}
+
+.toast[hidden] {
+  display: none;
+}
+
+
+/* =========================================================
+   8. CELULAR
+   A tabela vira uma lista: cada usuário em um bloco.
+   ========================================================= */
+@media (max-width: 640px) {
+  .settings-page {
+    padding: 12px 12px 24px;
+  }
+
+  .panel-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search {
+    width: 100%;
+  }
+
+  .users-table thead {
+    display: none;
+  }
+
+  .users-table tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: 10px 16px;
+    border-top: 1px solid var(--borda);
+  }
+
+  .users-table td {
+    padding: 0;
+    border: 0;
+    font-size: 12.5px;
+    color: var(--texto-claro);
+  }
+
+  .users-table td.name-cell {
+    grid-column: 1;
+    margin-bottom: 4px;
+    color: var(--texto);
+    font-size: 13.5px;
+  }
+
+  /* e-mail e telefone embaixo do nome, alinhados com o texto */
+  .users-table td:not(.name-cell):not(.actions-cell) {
+    grid-column: 1;
+    padding-left: 38px;
+  }
+
+  .users-table td.muted {
+    display: none;
+  }
+
+  .actions-cell {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    align-self: center;
+  }
+
+  .toast {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    max-width: none;
+  }
+}

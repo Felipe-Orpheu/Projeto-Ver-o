@@ -1,7 +1,7 @@
 // =========================================================
 // LAYOUT COMPARTILHADO — LinkOn Chatbot
-// Usado por todas as telas internas: modo claro/escuro e
-// menu lateral no celular.
+// Usado por todas as telas internas: modo claro/escuro,
+// menu lateral e foto/conta do usuário no fim do menu.
 // =========================================================
 
 
@@ -121,3 +121,163 @@ mobileQuery.addEventListener("change", () => setMenuOpen(false));
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && mobileQuery.matches) setMenuOpen(false);
 });
+
+
+// ---------------------------------------------------------
+// 3. USUÁRIO DA PLATAFORMA (foto no fim do menu lateral)
+// Clicar na foto abre uma caixinha ao lado, com o nome, o e-mail,
+// "Alterar foto" e "Sair". Quem entrou fica guardado pela tela de
+// login em "contaLogada"; a foto fica guardada no navegador, por
+// e-mail, em "fotoUsuario:<e-mail>" (até o sistema ter servidor).
+// ---------------------------------------------------------
+const userButton     = document.getElementById("user-button");
+const userMenu       = document.getElementById("user-menu");
+const userPhotoInput = document.getElementById("user-photo-input");
+const userPhotoError = document.getElementById("user-photo-error");
+
+const USER_PHOTO_SIZE   = 160; // a foto é diminuída para 160x160
+const USER_PHOTO_MAX_MB = 5;
+
+function getLoggedUser() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("contaLogada"));
+    if (saved && saved.email) return saved;
+  } catch {
+    // sem localStorage ou dado estragado
+  }
+  return { name: "Usuário", email: "" }; // página aberta sem passar pelo login
+}
+
+function photoKey(user) {
+  return "fotoUsuario:" + (user.email || "sem-login");
+}
+
+function getUserPhoto(user) {
+  try {
+    return localStorage.getItem(photoKey(user)) || "";
+  } catch {
+    return "";
+  }
+}
+
+// Mostra a foto (ou a inicial do nome) em todos os círculos da conta
+function renderUser() {
+  const user  = getLoggedUser();
+  const photo = getUserPhoto(user);
+  const initial = (user.name.trim()[0] || "U").toUpperCase();
+
+  document.querySelectorAll(".user-avatar").forEach((avatar) => {
+    const image = avatar.querySelector("img");
+    image.hidden = !photo;
+    if (photo) image.src = photo;
+    avatar.querySelector(".user-initial").hidden = Boolean(photo);
+    avatar.querySelector(".user-initial").textContent = initial;
+  });
+  document.getElementById("user-button-name").textContent = user.name;
+  document.getElementById("user-menu-name").textContent = user.name;
+  document.getElementById("user-menu-email").textContent = user.email;
+}
+
+// Coloca a caixinha ao lado do botão, alinhada pela parte de baixo
+function placeUserMenu() {
+  const rect = userButton.getBoundingClientRect();
+  userMenu.style.left   = `${rect.right + 8}px`;
+  userMenu.style.bottom = `${window.innerHeight - rect.bottom}px`;
+}
+
+function setUserMenuOpen(isOpen) {
+  userMenu.hidden = !isOpen;
+  userButton.classList.toggle("open", isOpen);
+  userButton.setAttribute("aria-expanded", String(isOpen));
+  if (isOpen) {
+    userPhotoError.hidden = true;
+    placeUserMenu();
+  }
+}
+
+// Lê a imagem, corta um quadrado no meio e diminui (fica leve no navegador)
+function resizeUserPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      const side = Math.min(image.width, image.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = USER_PHOTO_SIZE;
+      canvas.getContext("2d").drawImage(
+        image,
+        (image.width - side) / 2, (image.height - side) / 2, side, side, // pedaço do meio
+        0, 0, USER_PHOTO_SIZE, USER_PHOTO_SIZE
+      );
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("imagem inválida"));
+    };
+    image.src = url;
+  });
+}
+
+function showPhotoError(text) {
+  userPhotoError.textContent = text;
+  userPhotoError.hidden = false;
+}
+
+// Sair: esquece quem entrou e volta para a tela de login.
+function logout(event) {
+  if (event) event.preventDefault();
+  try {
+    localStorage.removeItem("contaLogada");
+  } catch {
+    // segue para o login mesmo assim
+  }
+  window.location.href = "../Login/index.html";
+}
+
+if (userButton && userMenu) {
+  renderUser();
+
+  userButton.addEventListener("click", () => setUserMenuOpen(userMenu.hidden));
+
+  document.getElementById("user-photo-change").addEventListener("click", () => userPhotoInput.click());
+
+  userPhotoInput.addEventListener("change", async () => {
+    const file = userPhotoInput.files[0];
+    userPhotoInput.value = ""; // deixa escolher o mesmo arquivo de novo depois
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) return showPhotoError("Escolha um arquivo de imagem.");
+    if (file.size > USER_PHOTO_MAX_MB * 1024 * 1024) return showPhotoError(`A imagem deve ter até ${USER_PHOTO_MAX_MB} MB.`);
+
+    try {
+      const photo = await resizeUserPhoto(file);
+      localStorage.setItem(photoKey(getLoggedUser()), photo);
+      renderUser();
+      setUserMenuOpen(false);
+    } catch {
+      showPhotoError("Não foi possível usar esta imagem.");
+    }
+  });
+
+  document.getElementById("user-logout").addEventListener("click", logout);
+
+  // Clicar fora fecha a caixinha
+  document.addEventListener("click", (event) => {
+    if (!userMenu.hidden && !event.target.closest("#user-menu, #user-button")) setUserMenuOpen(false);
+  });
+
+  // Esc fecha e volta para o botão da foto
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !userMenu.hidden) {
+      setUserMenuOpen(false);
+      userButton.focus();
+    }
+  });
+
+  // Se a janela mudar de tamanho ou o menu recolher, a caixinha acompanha o botão
+  window.addEventListener("resize", () => { if (!userMenu.hidden) placeUserMenu(); });
+  sidebarToggle.addEventListener("click", () => setUserMenuOpen(false));
+  overlay.addEventListener("click", () => setUserMenuOpen(false));
+}

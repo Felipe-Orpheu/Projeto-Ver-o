@@ -104,6 +104,130 @@
   color: var(--verde);
 }
 
+/* Botão ⋮ (mais abas): estreito, só do tamanho do ícone */
+.tab-more-toggle {
+  flex: 0 0 auto;
+  padding: 0 10px;
+}
+
+.tab-more-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.tab-more-toggle.open {
+  color: var(--texto);
+  background: var(--fundo);
+}
+
+/* Lista das outras abas: abre embaixo do ⋮, por cima da lista de conversas */
+.conversations {
+  position: relative; /* a lista se posiciona a partir daqui */
+}
+
+.tab-more-menu {
+  position: absolute;
+  top: 46px;
+  right: 8px;
+  z-index: 5;
+  min-width: 170px;
+  padding: 6px;
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+:root[data-theme="dark"] .tab-more-menu {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.tab-more-menu[hidden] {
+  display: none;
+}
+
+.tab-more-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  background: none;
+  color: var(--texto);
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.tab-more-item:hover,
+.tab-more-item:focus-visible {
+  background: var(--fundo);
+  outline: none;
+}
+
+/* Aba de dentro do ⋮ que está aberta: verde, igual às abas à mostra */
+.tab-more-item.selected {
+  color: var(--verde);
+  font-weight: 600;
+}
+
+.tab-more-item.selected .tab-count {
+  background: var(--verde-claro);
+  color: var(--verde);
+}
+
+
+/* =========================================================
+   BARRA DE PESQUISA (logo abaixo das abas)
+   Campo arredondado com sombra, "flutuando" sobre a lista.
+   ========================================================= */
+.conversation-search {
+  position: relative; /* a lupa se posiciona a partir daqui */
+  flex-shrink: 0;
+  margin: 10px 12px 6px;
+}
+
+.conversation-search svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: var(--texto-claro);
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none; /* clicar na lupa cai no campo */
+}
+
+.conversation-search input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px 0 36px; /* espaço para a lupa à esquerda */
+  background: var(--branco);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+}
+
+:root[data-theme="dark"] .conversation-search input {
+  background: var(--fundo);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.conversation-search input:focus {
+  border-color: var(--verde);
+}
 
 /* =========================================================
    3. LISTA DE CONVERSAS (lateral esquerda)
@@ -259,6 +383,137 @@
   flex-shrink: 0;
   padding: 12px 18px;
   border-bottom: 1px solid var(--borda);
+}
+
+/* Botão "Encerrar atendimento": na ponta direita do cabeçalho */
+.close-chat {
+  position: relative; /* a confirmação se posiciona a partir daqui */
+  margin-left: auto;  /* empurra para a direita */
+  flex-shrink: 0;
+}
+
+.close-chat[hidden] {
+  display: none;
+}
+
+.close-chat-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  background: var(--branco);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.close-chat-button:hover,
+.close-chat-button.open {
+  border-color: var(--verde);
+  color: var(--verde);
+}
+
+.close-chat-button:focus-visible {
+  outline: 2px solid var(--verde);
+  outline-offset: 2px;
+}
+
+.close-chat-button svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Caixinha "Encerrar este atendimento?", abaixo do botão */
+.close-chat-confirm {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 6;
+  width: 260px;
+  padding: 12px;
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  font-size: 13.5px;
+}
+
+:root[data-theme="dark"] .close-chat-confirm {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.close-chat-confirm[hidden] {
+  display: none;
+}
+
+.close-chat-confirm p {
+  margin: 0 0 12px;
+  line-height: 1.4;
+}
+
+.close-chat-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.close-chat-cancel,
+.close-chat-ok {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.close-chat-cancel {
+  background: var(--branco);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+}
+
+.close-chat-cancel:hover {
+  border-color: var(--texto-claro);
+}
+
+.close-chat-ok {
+  background: var(--verde);
+  color: #ffffff;
+  border: 0;
+  font-weight: 600;
+}
+
+:root[data-theme="dark"] .close-chat-ok {
+  color: #0f1115; /* verde claro no escuro: texto escuro para contraste */
+}
+
+.close-chat-ok:hover {
+  filter: brightness(0.95);
+}
+
+/* Celular: só o ícone, para caber ao lado do nome */
+@media (max-width: 760px) {
+  .close-chat-button {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+    font-size: 0; /* esconde o texto */
+  }
+
+  .close-chat-button svg {
+    width: 18px;
+    height: 18px;
+  }
 }
 
 .chat-title {
@@ -550,6 +805,82 @@
 
 :root[data-theme="dark"] .composer {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); /* no escuro a sombra precisa ser mais forte */
+}
+
+/* Conversa pendente: o campo some (dá lugar ao aviso "Aceite o atendimento") */
+.composer[hidden] {
+  display: none;
+}
+
+/* Aviso das conversas pendentes: no mesmo lugar do campo, flutuando,
+   em azul bem clarinho; o botão "Aceitar" fica no canto direito */
+.accept-bar {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 6px 6px 16px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+:root[data-theme="dark"] .accept-bar {
+  background: #131c2e;
+  color: #93c5fd;
+  border-color: #1e3a5f;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.accept-bar[hidden] {
+  display: none;
+}
+
+.accept-bar p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.accept-button {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  background: #3b82f6;
+  color: #ffffff;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.accept-button:hover {
+  background: #2563eb;
+}
+
+.accept-button:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.accept-button svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* Escrevendo: a borda do cartão fica verde */

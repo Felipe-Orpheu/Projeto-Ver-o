@@ -28,6 +28,7 @@ const forgotScreen = document.getElementById("tela-forgot");
 // Enquanto não há servidor, só este usuário consegue entrar.
 // ---------------------------------------------------------
 const TEST_USER = {
+  name: "Usuário Teste",
   email: "teste@exemplo.com",
   password: "123456",
 };
@@ -142,6 +143,10 @@ loginForm.addEventListener("submit", (event) => {
       } else {
         localStorage.removeItem("rememberedEmail");
       }
+
+      // Guarda quem entrou, para o nome e a foto aparecerem no fim do
+      // menu lateral (ver ../Compartilhado/layout.js). Nunca a senha!
+      localStorage.setItem("contaLogada", JSON.stringify({ name: TEST_USER.name, email: TEST_USER.email }));
 
       // Leva o usuário para a tela inicial (pasta Inicio), após 0,6 segundo
       // para dar tempo de ler a mensagem de sucesso

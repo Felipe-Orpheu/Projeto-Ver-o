@@ -1,7 +1,7 @@
 // =========================================================
 // CONVERSAS — LinkOn Chatbot
-// Na lateral esquerda: abas Ativos, Pendentes, Grupos e Fechados,
-// cada uma com a sua lista de conversas.
+// Na lateral esquerda: abas Ativos, Pendentes e Grupos, e as outras
+// (Fechados...) no botão ⋮; cada uma com a sua lista de conversas.
 // No resto da tela: a conversa aberta, com as mensagens.
 // Tema e menu ficam em ../Compartilhado/layout.js
 // =========================================================
@@ -67,23 +67,37 @@ function initialOf(name) {
 // nome e última mensagem, horário e mensagens não lidas.
 // Clicar (ou Enter) numa linha abre a conversa no resto da tela.
 // ---------------------------------------------------------
-const list = document.getElementById("conversation-list");
+const list        = document.getElementById("conversation-list");
+const searchInput = document.getElementById("conversation-search");
+
+// Tira acentos e maiúsculas, para "joao" achar "João"
+function normalizeSearch(text) {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
 
 function renderList() {
   const items = conversations[currentTab];
   list.innerHTML = "";
   list.setAttribute("aria-labelledby", `tab-${currentTab}`);
 
-  // Aba vazia: mostra o aviso no lugar da lista
-  if (items.length === 0) {
+  // Pesquisa: fica só quem tem o texto no nome ou na última mensagem.
+  // Guarda a posição original (index) para abrir a conversa certa ao clicar.
+  const query = normalizeSearch(searchInput.value.trim());
+  const visible = items
+    .map((conversation, index) => ({ conversation, index }))
+    .filter(({ conversation }) =>
+      normalizeSearch(`${conversation.name} ${conversation.lastMessage || ""}`).includes(query));
+
+  // Aba vazia (ou pesquisa sem resultado): mostra o aviso no lugar da lista
+  if (visible.length === 0) {
     const empty = document.createElement("li");
     empty.className = "conversation-empty";
-    empty.textContent = TABS[currentTab].empty;
+    empty.textContent = items.length === 0 ? TABS[currentTab].empty : "Nenhuma conversa encontrada";
     list.append(empty);
     return;
   }
 
-  items.forEach((conversation, index) => {
+  visible.forEach(({ conversation, index }) => {
     const row = document.createElement("li");
     row.className = "conversation";
     row.tabIndex = 0; // dá para chegar na conversa com a tecla Tab
@@ -121,6 +135,17 @@ function renderList() {
     list.append(row);
   });
 }
+
+// A lista é filtrada enquanto a pessoa digita. O texto também vai para
+// o endereço da página (?busca=), para não sumir quando a página
+// recarregar sozinha (ver ../Compartilhado/auto-refresh.js).
+searchInput.addEventListener("input", () => {
+  renderList();
+  const url = new URL(location.href);
+  if (searchInput.value) url.searchParams.set("busca", searchInput.value);
+  else url.searchParams.delete("busca");
+  history.replaceState(null, "", url);
+});
 
 list.addEventListener("click", (event) => {
   const row = event.target.closest(".conversation");
@@ -271,6 +296,8 @@ function openConversation(conversation) {
   document.getElementById("chat-avatar").textContent = initialOf(conversation.name);
   document.getElementById("chat-name").textContent   = conversation.name;
   document.getElementById("chat-status").textContent = TABS[currentTab].name;
+  closeChat.hidden = currentTab === "closed"; // a fechada já está encerrada
+  setCloseConfirmOpen(false);
 
   placeholder.hidden = true;
   chatWindow.hidden  = false;
@@ -278,7 +305,7 @@ function openConversation(conversation) {
   renderMessages(conversation);
   renderList(); // destaca a conversa aberta e tira a bolinha de não lidas
   resetComposer();
-  if (!composerInput.disabled) composerInput.focus(); // já dá para começar a escrever
+  if (!composer.hidden && !composerInput.disabled) composerInput.focus(); // já dá para começar a escrever
 }
 
 function closeConversation() {
@@ -290,6 +317,61 @@ function closeConversation() {
 }
 
 document.getElementById("chat-back").addEventListener("click", closeConversation);
+
+
+// ----- Encerrar atendimento (todas as abas, menos Fechados) -----
+// O botão fica na ponta direita do cabeçalho da conversa. Clicar abre
+// uma caixinha de confirmação; confirmando, a conversa sai da aba atual,
+// vai para o topo de Fechados, a tela muda para a aba Fechados e a
+// conversa continua aberta (já sem o campo para escrever).
+// Quando houver um servidor, avise ele aqui (com fetch) do encerramento.
+const closeChat        = document.getElementById("close-chat");
+const closeChatButton  = document.getElementById("close-chat-button");
+const closeChatConfirm = document.getElementById("close-chat-confirm");
+
+function setCloseConfirmOpen(isOpen) {
+  closeChatConfirm.hidden = !isOpen;
+  closeChatButton.classList.toggle("open", isOpen);
+  closeChatButton.setAttribute("aria-expanded", String(isOpen));
+}
+
+closeChatButton.addEventListener("click", () => {
+  const willOpen = closeChatConfirm.hidden;
+  setCloseConfirmOpen(willOpen);
+  if (willOpen) document.getElementById("close-chat-cancel").focus();
+});
+
+document.getElementById("close-chat-cancel").addEventListener("click", () => {
+  setCloseConfirmOpen(false);
+  closeChatButton.focus();
+});
+
+document.getElementById("close-chat-ok").addEventListener("click", () => {
+  const conversation = openedConversation;
+  if (!conversation) return;
+
+  // Tira da aba em que está (Ativos, Pendentes, Grupos...) e põe em Fechados
+  const position = conversations[currentTab].indexOf(conversation);
+  if (position !== -1) conversations[currentTab].splice(position, 1);
+  conversations.closed.unshift(conversation);
+
+  renderCounts();
+  selectTab("closed");
+  openConversation(conversation);
+});
+
+// Clicar fora fecha a confirmação
+document.addEventListener("click", (event) => {
+  if (!closeChatConfirm.hidden && !event.target.closest("#close-chat")) setCloseConfirmOpen(false);
+});
+
+// Esc fecha a confirmação e volta para o botão
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !closeChatConfirm.hidden) {
+    setCloseConfirmOpen(false);
+    closeChatButton.focus();
+  }
+});
 
 
 // ---------------------------------------------------------
@@ -338,13 +420,16 @@ function addMessage(tab, conversation, message) {
 // mensagem do atendente, com o horário de agora.
 // Enter envia; Shift + Enter pula linha. O campo cresce conforme o
 // texto, até umas 6 linhas. Sem texto, o botão de enviar fica apagado.
-// Nas conversas fechadas não dá para escrever.
+// Nas conversas fechadas não dá para escrever; nas pendentes, o campo
+// dá lugar ao aviso com o botão "Aceitar".
 // Por enquanto a mensagem só aparece na tela: quando houver um
 // servidor, ela também deve ser enviada para ele (com fetch) aqui.
 // ---------------------------------------------------------
 const composer      = document.getElementById("composer");
 const composerInput = document.getElementById("composer-input");
 const composerSend  = document.getElementById("composer-send");
+const acceptBar     = document.getElementById("accept-bar");
+const acceptButton  = document.getElementById("accept-button");
 
 // Ajusta a altura do campo ao texto e liga/desliga o botão de enviar
 function updateComposer() {
@@ -359,14 +444,20 @@ function updateComposer() {
   // Se a conversa estava no fim, continua no fim.
   const wasAtEnd = messageList.scrollHeight - messageList.scrollTop - messageList.clientHeight < 40;
   const bannerSpace = isNoteMode ? noteBanner.offsetHeight + 8 : 0; // aviso da nota interna, em cima do campo
-  messageList.style.paddingBottom = `${composer.offsetHeight + bannerSpace + 36}px`;
+  // Nas pendentes o campo some e o aviso "Aceite o atendimento" fica no lugar dele
+  const bottomHeight = composer.hidden ? acceptBar.offsetHeight : composer.offsetHeight;
+  messageList.style.paddingBottom = `${bottomHeight + bannerSpace + 36}px`;
   if (wasAtEnd) messageList.scrollTop = messageList.scrollHeight;
 }
 
 // Chamada ao abrir uma conversa: limpa o campo e, se a conversa
-// estiver fechada, desliga o campo
+// estiver fechada, desliga o campo. Se estiver pendente, troca o
+// campo pelo aviso com o botão "Aceitar".
 function resetComposer() {
-  const isClosed = currentTab === "closed";
+  const isClosed  = currentTab === "closed";
+  const isPending = currentTab === "pending";
+  composer.hidden     = isPending;
+  acceptBar.hidden    = !isPending;
   composerInput.value = "";
   composerInput.disabled = isClosed;
   composerInput.placeholder = isClosed
@@ -435,6 +526,25 @@ composerInput.addEventListener("keydown", (event) => {
     event.preventDefault();
     sendMessage();
   }
+});
+
+
+// ----- Aceitar atendimento (conversas pendentes) -----
+// Tira a conversa de Pendentes, coloca no topo de Ativos, muda para a
+// aba Ativos e deixa a conversa aberta, já com o campo para escrever.
+// Quando houver um servidor, avise ele aqui (com fetch) que este
+// atendente aceitou a conversa.
+acceptButton.addEventListener("click", () => {
+  const conversation = openedConversation;
+  if (!conversation) return;
+
+  const position = conversations.pending.indexOf(conversation);
+  if (position !== -1) conversations.pending.splice(position, 1);
+  conversations.active.unshift(conversation);
+
+  renderCounts();
+  selectTab("active");
+  openConversation(conversation);
 });
 
 
@@ -874,10 +984,21 @@ document.addEventListener("keydown", (event) => {
 // 9. TROCA DE ABA
 // A aba escolhida fica no endereço da página (?aba=pending),
 // assim ela continua a mesma quando a página recarrega sozinha.
-// As setas ← e → do teclado também trocam de aba.
+// Ativos, Pendentes e Grupos ficam à mostra; as outras abas
+// (Fechados e as próximas) ficam no botão ⋮ ao lado de Grupos.
+// As setas ← e → do teclado trocam entre as abas à mostra.
 // Trocar de aba fecha a conversa que estava aberta.
 // ---------------------------------------------------------
-const tabButtons = document.querySelectorAll(".tab");
+const tabButtons    = document.querySelectorAll(".tab[data-tab]");   // abas à mostra
+const moreItems     = document.querySelectorAll(".tab-more-item");   // abas dentro do ⋮
+const moreToggle    = document.getElementById("tab-more-toggle");
+const moreMenu      = document.getElementById("tab-more-menu");
+
+function setMoreMenuOpen(isOpen) {
+  moreMenu.hidden = !isOpen;
+  moreToggle.classList.toggle("open", isOpen);
+  moreToggle.setAttribute("aria-expanded", String(isOpen));
+}
 
 function selectTab(tab, { focus = false } = {}) {
   currentTab = tab;
@@ -888,6 +1009,21 @@ function selectTab(tab, { focus = false } = {}) {
     button.tabIndex = isSelected ? 0 : -1; // Tab entra só na aba escolhida
     if (isSelected && focus) button.focus();
   });
+
+  // Aba de dentro do ⋮: o botão ⋮ fica verde e diz qual aba está aberta
+  let hiddenTabName = "";
+  moreItems.forEach((item) => {
+    const isSelected = item.dataset.tab === tab;
+    item.classList.toggle("selected", isSelected);
+    item.setAttribute("aria-checked", String(isSelected));
+    if (isSelected) hiddenTabName = item.firstChild.textContent.trim();
+  });
+  moreToggle.classList.toggle("selected", Boolean(hiddenTabName));
+  const label = hiddenTabName ? `Mais abas (aberta: ${hiddenTabName})` : "Mais abas";
+  moreToggle.setAttribute("aria-label", label);
+  moreToggle.title = label;
+
+  setMoreMenuOpen(false);
   closeConversation();
 
   const url = new URL(location.href);
@@ -906,12 +1042,40 @@ tabButtons.forEach((button, index) => {
   });
 });
 
+// Botão ⋮ abre e fecha a lista das outras abas
+moreToggle.addEventListener("click", () => {
+  const willOpen = moreMenu.hidden;
+  setMoreMenuOpen(willOpen);
+  if (willOpen) moreItems[0].focus();
+});
+
+moreItems.forEach((item) => {
+  item.addEventListener("click", () => {
+    selectTab(item.dataset.tab);
+    moreToggle.focus();
+  });
+});
+
+// Clicar fora fecha a lista
+document.addEventListener("click", (event) => {
+  if (!moreMenu.hidden && !event.target.closest("#tab-more-menu, #tab-more-toggle")) setMoreMenuOpen(false);
+});
+
+// Esc fecha a lista e volta para o botão ⋮
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !moreMenu.hidden) {
+    setMoreMenuOpen(false);
+    moreToggle.focus();
+  }
+});
+
 
 // ---------------------------------------------------------
 // 10. MONTANDO A TELA
 // Sem aba no endereço, começa em "Ativos".
 // ---------------------------------------------------------
 const tabFromUrl = new URLSearchParams(location.search).get("aba");
+searchInput.value = new URLSearchParams(location.search).get("busca") || "";
 
 renderCounts();
 selectTab(Object.hasOwn(TABS, tabFromUrl || "") ? tabFromUrl : "active");

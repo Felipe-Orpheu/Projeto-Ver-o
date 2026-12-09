@@ -44,10 +44,6 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
         <span class="nav-label">Contatos</span> <small>Em breve</small>
       </span>
-      <span class="nav-item disabled" title="Configurações (em breve)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
-        <span class="nav-label">Configurações</span> <small>Em breve</small>
-      </span>
     </nav>
 
     <!-- Botão que recolhe o menu (fica só com os ícones) ou expande de novo.
@@ -58,10 +54,45 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg>
       <span class="nav-label">Recolher menu</span>
     </button>
+
+    <!-- Usuário que está usando a plataforma: foto (ou inicial) e nome.
+         Clicar abre a caixinha da conta, ao lado (ver ../Compartilhado/layout.js) -->
+    <button type="button" class="user-button" id="user-button" aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu" title="Sua conta">
+      <span class="user-avatar" aria-hidden="true"><img alt="" hidden><span class="user-initial">U</span></span>
+      <span class="nav-label user-button-name" id="user-button-name">Usuário</span>
+    </button>
   </aside>
 
   <!-- Fundo escuro atrás do menu aberto no celular; clicar nele fecha o menu -->
   <div class="overlay" id="overlay"></div>
+
+  <!-- Caixinha da conta: aparece ao lado da foto, ao clicar nela.
+       Fica fora do menu lateral para não ser cortada quando ele está recolhido. -->
+  <div class="user-menu" id="user-menu" role="menu" aria-label="Sua conta" hidden>
+    <div class="user-menu-header">
+      <span class="user-avatar large" aria-hidden="true"><img alt="" hidden><span class="user-initial">U</span></span>
+      <div class="user-menu-info">
+        <strong id="user-menu-name">Usuário</strong>
+        <small id="user-menu-email"></small>
+      </div>
+    </div>
+    <a href="../Configuracoes/index.html" class="user-menu-item" role="menuitem">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+      Configurações
+    </a>
+    <button type="button" class="user-menu-item" role="menuitem" id="user-photo-change">
+      <!-- Ícone: câmera -->
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      Alterar foto
+    </button>
+    <button type="button" class="user-menu-item danger" role="menuitem" id="user-logout">
+      <!-- Ícone: porta com seta saindo -->
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg>
+      Sair
+    </button>
+    <small class="user-menu-error" id="user-photo-error" hidden></small>
+    <input type="file" id="user-photo-input" accept="image/png, image/jpeg, image/webp" hidden>
+  </div>
 
   <!-- ===== ÁREA PRINCIPAL (à direita do menu) ===== -->
   <div class="main">
@@ -86,7 +117,6 @@
         </svg>
         <span id="theme-label">Modo escuro</span>
       </button>
-      <a href="../Login/index.html" class="logout">Sair</a>
     </div>
   </header>
 

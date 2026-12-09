@@ -45,10 +45,6 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
         <span class="nav-label">Contatos</span> <small>Em breve</small>
       </span>
-      <span class="nav-item disabled" title="Configurações (em breve)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
-        <span class="nav-label">Configurações</span> <small>Em breve</small>
-      </span>
     </nav>
 
     <!-- Botão que recolhe o menu (fica só com os ícones) ou expande de novo.
@@ -59,10 +55,45 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg>
       <span class="nav-label">Recolher menu</span>
     </button>
+
+    <!-- Usuário que está usando a plataforma: foto (ou inicial) e nome.
+         Clicar abre a caixinha da conta, ao lado (ver ../Compartilhado/layout.js) -->
+    <button type="button" class="user-button" id="user-button" aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu" title="Sua conta">
+      <span class="user-avatar" aria-hidden="true"><img alt="" hidden><span class="user-initial">U</span></span>
+      <span class="nav-label user-button-name" id="user-button-name">Usuário</span>
+    </button>
   </aside>
 
   <!-- Fundo escuro atrás do menu aberto no celular; clicar nele fecha o menu -->
   <div class="overlay" id="overlay"></div>
+
+  <!-- Caixinha da conta: aparece ao lado da foto, ao clicar nela.
+       Fica fora do menu lateral para não ser cortada quando ele está recolhido. -->
+  <div class="user-menu" id="user-menu" role="menu" aria-label="Sua conta" hidden>
+    <div class="user-menu-header">
+      <span class="user-avatar large" aria-hidden="true"><img alt="" hidden><span class="user-initial">U</span></span>
+      <div class="user-menu-info">
+        <strong id="user-menu-name">Usuário</strong>
+        <small id="user-menu-email"></small>
+      </div>
+    </div>
+    <a href="../Configuracoes/index.html" class="user-menu-item" role="menuitem">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+      Configurações
+    </a>
+    <button type="button" class="user-menu-item" role="menuitem" id="user-photo-change">
+      <!-- Ícone: câmera -->
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      Alterar foto
+    </button>
+    <button type="button" class="user-menu-item danger" role="menuitem" id="user-logout">
+      <!-- Ícone: porta com seta saindo -->
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg>
+      Sair
+    </button>
+    <small class="user-menu-error" id="user-photo-error" hidden></small>
+    <input type="file" id="user-photo-input" accept="image/png, image/jpeg, image/webp" hidden>
+  </div>
 
   <!-- ===== ÁREA PRINCIPAL (à direita do menu) ===== -->
   <div class="main">
@@ -73,7 +104,7 @@
     <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
-    <!-- Título da tela, à esquerda, na mesma altura do botão de tema e do "Sair" -->
+    <!-- Título da tela, à esquerda, na mesma altura do botão de tema -->
     <h1 class="topbar-title">Conversas</h1>
     <div class="actions">
       <!-- Botão que troca entre modo claro e escuro (ver ../Compartilhado/layout.js) -->
@@ -89,7 +120,6 @@
         </svg>
         <span id="theme-label">Modo escuro</span>
       </button>
-      <a href="../Login/index.html" class="logout">Sair</a>
     </div>
   </header>
 
@@ -107,7 +137,9 @@
       <!-- ===== ABAS =====
            Cada aba mostra um tipo de conversa. O número ao lado do nome
            é a quantidade de conversas da aba (preenchido pelo script.js).
-           data-tab liga a aba à lista certa no script.js. -->
+           data-tab liga a aba à lista certa no script.js.
+           Ficam à mostra só Ativos, Pendentes e Grupos; as outras ficam
+           no botão de três pontinhos (⋮), logo ao lado. -->
       <div class="tabs" role="tablist" aria-label="Tipos de conversa">
         <button type="button" class="tab" role="tab" id="tab-active" data-tab="active" aria-controls="conversation-list">
           Ativos <span class="tab-count" id="count-active">0</span>
@@ -118,9 +150,29 @@
         <button type="button" class="tab" role="tab" id="tab-groups" data-tab="groups" aria-controls="conversation-list">
           Grupos <span class="tab-count" id="count-groups">0</span>
         </button>
-        <button type="button" class="tab" role="tab" id="tab-closed" data-tab="closed" aria-controls="conversation-list">
+        <!-- Botão ⋮: abre a lista com as outras abas. Fica verde quando
+             uma delas está escolhida. -->
+        <button type="button" class="tab tab-more-toggle" id="tab-more-toggle" aria-haspopup="menu" aria-expanded="false" aria-controls="tab-more-menu" aria-label="Mais abas" title="Mais abas">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
+        </button>
+      </div>
+
+      <!-- Lista das outras abas (aberta pelo botão ⋮).
+           Para criar uma aba nova aqui: copie o botão "Fechados", troque
+           data-tab, o id do número e o nome, e acrescente a aba no TABS do script.js. -->
+      <div class="tab-more-menu" id="tab-more-menu" role="menu" aria-label="Mais abas" hidden>
+        <button type="button" class="tab-more-item" role="menuitemradio" aria-checked="false" data-tab="closed">
           Fechados <span class="tab-count" id="count-closed">0</span>
         </button>
+      </div>
+
+      <!-- ===== BARRA DE PESQUISA =====
+           Fica "flutuando" logo abaixo das abas e filtra a lista da aba
+           escolhida pelo nome do contato ou pela última mensagem (ver script.js). -->
+      <div class="conversation-search">
+        <!-- Ícone: lupa -->
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        <input type="search" id="conversation-search" placeholder="Pesquisar conversa" aria-label="Pesquisar conversa" autocomplete="off">
       </div>
 
       <!-- ===== LISTA DA ABA ESCOLHIDA =====
@@ -150,6 +202,25 @@
           <div class="chat-title">
             <strong id="chat-name"></strong>
             <span id="chat-status"></span>
+          </div>
+
+          <!-- Botão "Encerrar atendimento", na outra ponta do cabeçalho.
+               Aparece em todas as conversas, menos nas já fechadas. Pede confirmação e passa a
+               conversa para a aba Fechados (ver script.js). -->
+          <div class="close-chat" id="close-chat" hidden>
+            <button type="button" class="close-chat-button" id="close-chat-button" title="Encerrar atendimento" aria-haspopup="dialog" aria-expanded="false" aria-controls="close-chat-confirm">
+              <!-- Ícone: visto dentro de um círculo -->
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></svg>
+              Encerrar atendimento
+            </button>
+            <!-- Caixinha de confirmação, abaixo do botão -->
+            <div class="close-chat-confirm" id="close-chat-confirm" role="dialog" aria-label="Confirmar encerramento" hidden>
+              <p>Encerrar este atendimento? A conversa vai para a aba <strong>Fechados</strong>.</p>
+              <div class="close-chat-actions">
+                <button type="button" class="close-chat-cancel" id="close-chat-cancel">Cancelar</button>
+                <button type="button" class="close-chat-ok" id="close-chat-ok">Encerrar</button>
+              </div>
+            </div>
           </div>
         </header>
 
@@ -221,6 +292,19 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>
           </button>
         </form>
+
+        <!-- ===== AVISO "ACEITAR ATENDIMENTO" =====
+             Nas conversas pendentes aparece no lugar do campo de mensagem:
+             o aviso à esquerda e o botão "Aceitar" no canto direito.
+             Clicar passa a conversa para a aba Ativos (ver script.js). -->
+        <div class="accept-bar" id="accept-bar" hidden>
+          <p>Aceite o atendimento para enviar uma mensagem</p>
+          <button type="button" class="accept-button" id="accept-button">
+            <!-- Ícone: visto (✓) -->
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+            Aceitar
+          </button>
+        </div>
       </div>
 
     </section>
