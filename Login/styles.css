@@ -1,0 +1,219 @@
+/* =========================================================
+   1. CORES
+   Ficam guardadas em variáveis. Para mudar uma cor do site
+   inteiro, basta alterar aqui.
+   ========================================================= */
+:root {
+  --fundo: #0e0f13;         /* fundo da página (aparece se a imagem não carregar) */
+  --card: #16181d;          /* caixa do login */
+  --campo: #1c1f26;         /* fundo dos campos de texto */
+  --borda: #262931;
+  --texto: #e7e9ee;
+  --texto-claro: #8b90a0;   /* textos secundários */
+  --verde: #86efac;         /* cor de destaque (botão, links) */
+  --verde-escuro: #0b1f13;  /* texto sobre o botão verde */
+  --erro: #ff5c7a;
+}
+
+/* =========================================================
+   2. BASE DA PÁGINA
+   ========================================================= */
+* {
+  box-sizing: border-box; /* a largura passa a incluir borda e espaçamento interno */
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--fundo);
+  color: var(--texto);
+  font-family: system-ui, "Segoe UI", Arial, sans-serif;
+
+  /* Centraliza o card no meio da tela */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+/* =========================================================
+   3. IMAGEM DE FUNDO COM DESFOQUE
+   Criamos uma "camada" (::before) atrás de tudo só com a
+   imagem, para desfocar a imagem sem desfocar o card.
+   ========================================================= */
+body::before {
+  content: "";
+  position: fixed;  /* cobre a tela inteira */
+  inset: 0;
+  z-index: -1;      /* fica atrás do conteúdo */
+  background: url("fundo.png") center / cover;
+  filter: blur(10px);      /* intensidade do desfoque: aumente ou diminua */
+  transform: scale(1.1);   /* esconde as bordas borradas da imagem */
+}
+
+/* =========================================================
+   4. CARD
+   ========================================================= */
+.card {
+  width: 100%;
+  max-width: 400px;
+  padding: 32px 28px;
+  background: var(--card);
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+}
+
+.brand {
+  margin: 0 0 28px;
+  font-weight: 600;
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: 22px;
+}
+
+.subtitle {
+  margin: 0 0 24px;
+  color: var(--texto-claro);
+}
+
+/* =========================================================
+   5. CAMPOS DO FORMULÁRIO
+   ========================================================= */
+label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+input[type="email"],
+input[type="password"],
+input[type="text"] {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  background: var(--campo);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  font-size: 15px;
+  outline: none;
+}
+
+/* Campo selecionado: borda verde */
+input:focus {
+  border-color: var(--verde);
+}
+
+/* Campo com erro: borda vermelha (a classe é colocada pelo script.js) */
+input.invalid {
+  border-color: var(--erro);
+}
+
+/* Texto de erro embaixo de cada campo */
+.error {
+  display: block;
+  min-height: 18px;
+  margin: 4px 0 10px;
+  font-size: 12.5px;
+  color: var(--erro);
+}
+
+/* Campo de senha com o botão "Mostrar" dentro */
+.password-box {
+  position: relative;
+}
+
+.password-box input {
+  padding-right: 80px; /* espaço para o botão não ficar em cima do texto */
+}
+
+#toggle-password {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  height: 28px;
+  padding: 0 10px;
+  background: none;
+  border: 0;
+  color: var(--texto-claro);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* =========================================================
+   6. "LEMBRAR DE MIM" E LINKS
+   ========================================================= */
+.options {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  font-size: 13.5px;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--texto-claro);
+  cursor: pointer;
+}
+
+.checkbox input {
+  accent-color: var(--verde); /* cor da caixinha marcada */
+}
+
+a {
+  color: var(--verde);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.back {
+  display: block;
+  margin-top: 24px;
+  text-align: center;
+  font-size: 13.5px;
+}
+
+/* =========================================================
+   7. MENSAGEM GERAL E BOTÃO
+   ========================================================= */
+.message {
+  margin: 0 0 16px;
+  font-size: 13.5px;
+}
+
+.message:empty {
+  display: none; /* sem texto, a mensagem não ocupa espaço */
+}
+
+.message.success { color: var(--verde); }
+.message.fail    { color: var(--erro); }
+
+.btn {
+  width: 100%;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--verde);
+  color: var(--verde-escuro);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn:hover {
+  filter: brightness(0.92); /* escurece um pouco ao passar o mouse */
+}
+
+.btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}

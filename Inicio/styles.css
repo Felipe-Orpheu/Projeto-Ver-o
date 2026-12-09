@@ -1,0 +1,508 @@
+/* =========================================================
+   TELA INICIAL — estilos só desta tela.
+   Cores, menu, topo, títulos e cartões de número ficam em ../Compartilhado/layout.css
+   ========================================================= */
+
+
+/* =========================================================
+   GRÁFICOS DE PIZZA: POR CANAL E POR DEPARTAMENTO
+   ========================================================= */
+
+/* Espaço entre os gráficos e os blocos de cima e de baixo */
+.stats + .charts,
+.charts + .section-title {
+  margin-top: 32px;
+}
+
+/* =========================================================
+   Pizza 1 — CORES DO GRÁFICO
+   Canais: uma cor fixa por canal. A ordem azul → laranja → verde-água foi
+   escolhida para as três se distinguirem bem, inclusive para
+   quem tem daltonismo. O modo escuro usa tons ajustados.
+   Departamentos: --cor-1 a --cor-8, na ordem da lista do script.js.
+   Essa ordem também foi testada para daltonismo: não troque a sequência.
+   ========================================================= */
+:root {
+  --cor-whatsapp: #257de0;  /* azul */
+  --cor-instagram: #f47230; /* laranja */
+  --cor-facebook: #00b894;  /* verde-água */
+  --sem-dados: #e3e7ec;     /* anel cinza quando ainda não há atendimentos */
+
+  --cor-1: #257de0; /* azul */
+  --cor-2: #f47230; /* laranja */
+  --cor-3: #00b894; /* verde-água */
+  --cor-4: #f2a600; /* amarelo */
+  --cor-5: #ee7fac; /* rosa */
+  --cor-6: #008a17; /* verde */
+  --cor-7: #6a4ce2; /* roxo */
+  --cor-8: #ec4647; /* vermelho */
+}
+
+:root[data-theme="dark"] {
+  --cor-whatsapp: #338ced;
+  --cor-instagram: #e76624;
+  --cor-facebook: #00a888;
+  --sem-dados: #2a2e36;
+
+  --cor-1: #338ced;
+  --cor-2: #e76624;
+  --cor-3: #00a888;
+  --cor-4: #d28e05;
+  --cor-5: #e24d8b;
+  --cor-6: #0aac23;
+  --cor-7: #9887ef;
+  --cor-8: #eb6263;
+}
+
+
+/* =========================================================
+   Pizza 2 — CARTÃO DO GRÁFICO
+   ========================================================= */
+/* Os quadrados ficam em fila, 3 por linha, como os cartões de número */
+.charts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+/* Cada quadrado ocupa uma coluna */
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 1;                /* altura igual à largura: quadrado */
+  min-width: 0;
+  padding: 14px;
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.chart-header .section-title {
+  margin: 0;
+  font-size: 13px;
+  white-space: nowrap;     /* o título não quebra em duas linhas... */
+  overflow: hidden;
+  text-overflow: ellipsis; /* ...e, se não couber, termina em "..." */
+}
+
+.chart-total {
+  font-size: 12.5px;
+  color: var(--texto-claro);
+  white-space: nowrap;
+}
+
+.chart-total strong {
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pizza centralizada no cartão */
+.chart-body {
+  flex: 1;          /* ocupa o resto do quadrado, abaixo do título */
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+
+/* =========================================================
+   Pizza 3 — PIZZA
+   ========================================================= */
+.pie-wrap {
+  position: relative; /* a caixinha (tooltip) se posiciona dentro daqui */
+  height: 100%;       /* a pizza cresce até a altura que sobra no quadrado */
+  max-width: 100%;
+  aspect-ratio: 1;    /* sempre redonda */
+}
+
+.pie {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Cada fatia: a borda da cor do cartão cria um respiro entre as fatias */
+.slice {
+  stroke: var(--branco);
+  stroke-width: 2;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+/* Ao passar o mouse numa fatia, as outras ficam mais apagadas */
+.pie.hovering .slice:not(.hover) {
+  opacity: 0.45;
+}
+
+
+/* Estado vazio: anel cinza com o aviso no meio */
+.pie-empty-ring {
+  fill: none;
+  stroke: var(--sem-dados);
+  stroke-width: 16;
+}
+
+.pie-empty-text {
+  fill: var(--texto-claro);
+  font-size: 12px;
+  text-anchor: middle;
+}
+
+/* Caixinha com nome, porcentagem e quantidade da fatia */
+.tooltip {
+  position: absolute;
+  pointer-events: none; /* não atrapalha o mouse */
+  padding: 8px 10px;
+  background: var(--texto);
+  color: var(--branco);
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+  transform: translate(-50%, calc(-100% - 10px)); /* fica acima do mouse */
+}
+
+
+/* Porcentagem escrita dentro da fatia: texto escuro, ou branco (classe
+   pie-label-light) quando a fatia é escura demais. O script.js escolhe
+   o que fica mais legível sobre a cor de cada fatia */
+.pie-label {
+  fill: #111827;
+  font-size: 16px; /* medida do desenho (200 x 200), que encolhe junto com a pizza */
+  font-weight: 700;
+  text-anchor: middle;        /* centraliza na horizontal... */
+  dominant-baseline: central; /* ...e na vertical */
+  pointer-events: none;       /* não atrapalha o mouse sobre a fatia */
+}
+
+.pie-label-light {
+  fill: #ffffff;
+}
+
+
+/* Fatia pequena demais: a porcentagem fica do lado de fora, na cor do texto */
+.pie-label-outside {
+  fill: var(--texto);
+  font-size: 13px;
+}
+
+/* No celular: um quadrado embaixo do outro, com no máximo 320px */
+@media (max-width: 640px) {
+  .charts {
+    grid-template-columns: minmax(0, 320px);
+  }
+}
+
+
+/* =========================================================
+   MOTIVOS DE FECHAMENTO
+   Lista dentro do terceiro quadrado: nome à esquerda,
+   quantidade à direita. Se tiver muitos motivos, a lista
+   ganha uma barra de rolagem dentro do quadrado.
+   ========================================================= */
+.reasons {
+  flex: 1;          /* ocupa o resto do quadrado, abaixo do título */
+  min-height: 0;
+  margin: 0;
+  list-style: none;
+  overflow-y: auto; /* rolagem quando não cabe tudo */
+  scrollbar-width: thin; /* barra de rolagem fina */
+  padding-right: 4px;    /* espaço entre os números e a barra */
+}
+
+.reason {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--borda);
+  font-size: 13.5px;
+}
+
+.reason:last-child {
+  border-bottom: 0;
+}
+
+.reason-name {
+  white-space: nowrap;     /* nome comprido não quebra a linha... */
+  overflow: hidden;
+  text-overflow: ellipsis; /* ...termina em "..." */
+}
+
+.reason-count {
+  font-variant-numeric: tabular-nums; /* algarismos com a mesma largura */
+}
+
+/* Aviso quando ainda não há motivos: centralizado no quadrado */
+.reasons-empty {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  color: var(--texto-claro);
+  font-size: 13px;
+  text-align: center;
+}
+
+
+/* =========================================================
+   EVOLUÇÃO DOS ATENDIMENTOS (POR DATA E POR HORA)
+   Título com a escolha do período (De / Até), três cartões de
+   resumo e o gráfico por dia; abaixo, o gráfico por hora com a
+   escolha do dia. Os dois gráficos usam as mesmas classes.
+   ========================================================= */
+
+/* Espaço entre um bloco e o título do próximo */
+.stats + .section-header,
+.chart-panel + .section-header {
+  margin-top: 32px;
+}
+
+/* Título à esquerda e campo do dia à direita */
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap; /* no celular, o campo do dia desce para baixo do título */
+  margin-bottom: 12px;
+}
+
+.section-header .section-title {
+  margin: 0;
+}
+
+/* Os dois campos (De e Até) lado a lado, sempre na mesma linha */
+.period-picker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: nowrap;
+}
+
+.day-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--texto-claro);
+}
+
+.day-picker input {
+  height: 34px;
+  padding: 0 10px;
+  background: var(--branco);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  font: inherit;
+  color-scheme: light; /* calendário do navegador no tema certo */
+}
+
+:root[data-theme="dark"] .day-picker input {
+  color-scheme: dark;
+}
+
+.day-picker input:focus {
+  outline: none;
+  border-color: var(--verde);
+}
+
+/* Cartão do gráfico, logo abaixo dos três cartões de resumo */
+.chart-panel {
+  margin-top: 10px;
+  padding: 16px 18px;
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
+.chart-panel-title {
+  margin: 0 0 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto-claro);
+}
+
+/* =========================================================
+   Evolução — GRÁFICO DE BARRAS
+   Duas colunas (números da esquerda + área das barras) e duas
+   linhas (barras + datas de baixo).
+   ========================================================= */
+.bar-chart {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 260px auto;
+  column-gap: 10px;
+}
+
+/* --- Números da esquerda --- */
+.y-axis {
+  position: relative;
+  min-width: 24px;
+}
+
+.y-axis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%); /* centraliza o número na altura da linha */
+  font-size: 12px;
+  color: var(--texto-claro);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Área das barras --- */
+.plot {
+  position: relative; /* grade, barras e caixinha se posicionam aqui dentro */
+}
+
+/* Linhas de grade: discretas, para não competir com as barras */
+.gridlines {
+  position: absolute;
+  inset: 0;
+}
+
+.gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--borda);
+}
+
+/* Linha do zero: contínua */
+.gridline.baseline {
+  border-top-style: solid;
+}
+
+.bars {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  /* as colunas (uma por dia) são definidas pelo script.js */
+}
+
+/* Coluna de cada dia: ocupa toda a altura, para facilitar o mouse */
+.bar-slot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+  padding: 0 2px; /* respiro entre uma barra e outra */
+  cursor: pointer;
+  outline: none;
+}
+
+.bar {
+  position: relative;
+  width: 100%;
+  max-width: 28px;
+  background: var(--verde);
+  border-radius: 4px 4px 0 0; /* topo arredondado, base reta no zero */
+  transition: opacity 0.15s;
+}
+
+/* Barra com zero atendimentos: não desenha nada */
+.bar-zero {
+  visibility: hidden;
+}
+
+/* Ao passar o mouse numa barra, as outras ficam mais apagadas */
+.bars.hovering .bar-slot:not(.hover) .bar {
+  opacity: 0.45;
+}
+
+/* Fundo leve na coluna destacada (mouse ou tecla Tab) */
+.bar-slot.hover {
+  background: color-mix(in srgb, var(--texto) 5%, transparent);
+  border-radius: 6px;
+}
+
+/* Quantidade em cima de cada barra */
+.bar-value {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-bottom: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto);
+  white-space: nowrap;
+}
+
+/* Aviso no meio do gráfico quando o dia não tem atendimentos */
+.chart-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--texto-claro);
+  font-size: 13.5px;
+  pointer-events: none; /* não atrapalha o mouse nas colunas */
+}
+
+.chart-empty[hidden] {
+  display: none;
+}
+
+/* --- Datas de baixo --- */
+.x-axis {
+  display: grid;
+  /* as colunas (uma por dia) são definidas pelo script.js */
+  padding-top: 6px;
+}
+
+.x-axis span {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--texto-claro);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap; /* a data não quebra em duas linhas */
+}
+
+/* Com muitos dias, algumas datas ficam escondidas (o script.js escolhe quais) */
+.x-axis span.minor {
+  visibility: hidden;
+}
+
+/* Caixinha do gráfico de barras: usa o estilo .tooltip das pizzas,
+   fica por cima das barras e, nas primeiras e últimas barras,
+   encosta para dentro em vez de sair do gráfico */
+.plot .tooltip {
+  z-index: 2;
+}
+
+.tooltip.align-left  { transform: translate(-14px, calc(-100% - 10px)); }
+.tooltip.align-right { transform: translate(calc(-100% + 14px), calc(-100% - 10px)); }
+
+/* No celular: gráfico mais baixo e menos datas embaixo */
+@media (max-width: 640px) {
+  .bar-chart {
+    grid-template-rows: 200px auto;
+  }
+
+  .bar-slot {
+    padding: 0 1px;
+  }
+
+  /* Barras mais finas: número menor para caber em cima delas */
+  .bar-value {
+    font-size: 9.5px;
+  }
+
+  .x-axis span.minor-mobile {
+    visibility: hidden;
+  }
+}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <!-- Faz a página se adaptar à largura do celular -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar · LinkOn Chatbot</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- O card é a caixa escura no centro da tela -->
+  <main class="card">
+    <p class="brand">LinkOn Chatbot</p>
+
+    <!-- ===== TELA 1: LOGIN ===== -->
+    <section id="tela-login">
+      <h1>Entrar</h1>
+
+      <!-- novalidate: desliga as mensagens padrão do navegador, pois usamos as nossas -->
+      <form id="login-form" novalidate>
+
+        <label for="email">E-mail</label>
+        <input id="email" type="email" placeholder="voce@exemplo.com" autocomplete="email">
+        <small class="error" id="email-error"></small>
+
+        <label for="password">Senha</label>
+        <div class="password-box">
+          <input id="password" type="password" placeholder="Sua senha" autocomplete="current-password">
+          <button type="button" id="toggle-password">Mostrar</button>
+        </div>
+        <small class="error" id="password-error"></small>
+
+        <div class="options">
+          <label class="checkbox">
+            <input type="checkbox" id="remember-me"> Lembrar de mim
+          </label>
+          <a href="#" id="go-forgot">Esqueci minha senha</a>
+        </div>
+
+        <!-- Aqui aparece "Login realizado!" ou "E-mail ou senha incorretos" -->
+        <p class="message" id="login-message" role="alert"></p>
+
+        <button type="submit" class="btn">Entrar</button>
+      </form>
+    </section>
+
+    <!-- ===== TELA 2: ESQUECI MINHA SENHA (começa escondida) ===== -->
+    <section id="tela-forgot" hidden>
+      <h1>Recuperar senha</h1>
+      <p class="subtitle">Informe seu e-mail e enviaremos um link para redefinir sua senha.</p>
+
+      <form id="forgot-form" novalidate>
+        <label for="forgot-email">E-mail</label>
+        <input id="forgot-email" type="email" placeholder="voce@exemplo.com" autocomplete="email">
+        <small class="error" id="forgot-email-error"></small>
+
+        <p class="message" id="forgot-message" role="alert"></p>
+
+        <button type="submit" class="btn">Enviar link</button>
+      </form>
+
+      <a href="#" id="go-login" class="back">← Voltar para o login</a>
+    </section>
+  </main>
+
+  <script src="../Compartilhado/auto-refresh.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

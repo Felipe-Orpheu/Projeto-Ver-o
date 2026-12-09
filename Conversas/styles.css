@@ -1,0 +1,982 @@
+/* =========================================================
+   CONVERSAS — estilos só desta tela.
+   Cores, menu, topo e títulos ficam em ../Compartilhado/layout.css
+   ========================================================= */
+
+
+/* =========================================================
+   1. TELA INTEIRA
+   Esta tela usa toda a largura e altura da janela (descontando a
+   barra do topo, de 60px). A lista e a conversa têm a sua própria
+   barra de rolagem; a página em si não rola.
+   ========================================================= */
+.chat-page {
+  max-width: none;
+  height: calc(100vh - 60px);
+  display: flex;
+  flex-direction: column;
+  padding: 8px 24px 24px;
+}
+
+
+/* Lista à esquerda (largura fixa) e conversa no resto da tela */
+.chat-layout {
+  flex: 1;
+  min-height: 0; /* deixa as partes de dentro rolarem em vez de esticar a página */
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 12px;
+}
+
+/* Os dois cartões (lista e conversa) */
+.conversations,
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  overflow: hidden; /* nada passa das bordas arredondadas */
+}
+
+
+/* =========================================================
+   2. ABAS (em cima da lista)
+   As quatro dividem a largura da lateral. A aba escolhida fica
+   verde, com uma linha verde embaixo.
+   ========================================================= */
+.tabs {
+  display: flex;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--borda);
+  overflow-x: auto; /* se não couber, as abas rolam para o lado */
+  scrollbar-width: none;
+}
+
+.tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 13px 8px;
+  background: none;
+  border: 0;
+  color: var(--texto-claro);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--texto);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--verde);
+  outline-offset: -2px;
+  border-radius: 6px 6px 0 0;
+}
+
+.tab.selected {
+  color: var(--verde);
+  box-shadow: inset 0 -2px 0 var(--verde); /* linha verde embaixo da aba */
+  font-weight: 600;
+}
+
+/* Quantidade de conversas ao lado do nome da aba */
+.tab-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  background: var(--fundo);
+  color: var(--texto-claro);
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.tab.selected .tab-count {
+  background: var(--verde-claro);
+  color: var(--verde);
+}
+
+
+/* =========================================================
+   3. LISTA DE CONVERSAS (lateral esquerda)
+   ========================================================= */
+.conversation-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto; /* rolagem quando há muitas conversas */
+  scrollbar-width: thin;
+}
+
+.conversation {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--borda);
+  cursor: pointer;
+  outline: none;
+}
+
+.conversation:hover,
+.conversation:focus-visible {
+  background: var(--fundo);
+}
+
+/* Conversa aberta no resto da tela: fundo verde-claro */
+.conversation.opened {
+  background: var(--verde-claro);
+}
+
+/* Bolinha com a inicial do nome (usada na lista e na conversa aberta) */
+.conversation-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  background: var(--verde-claro);
+  color: var(--verde);
+  border-radius: 50%;
+  font-weight: 600;
+}
+
+/* Na conversa aberta a linha já é verde-claro: a bolinha fica branca */
+.conversation.opened .conversation-avatar {
+  background: var(--branco);
+}
+
+/* Nome em cima, última mensagem embaixo */
+.conversation-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0; /* deixa o texto encolher e terminar em "..." */
+  flex: 1;
+  font-size: 14px;
+}
+
+.conversation-text strong,
+.conversation-text span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conversation-text span {
+  color: var(--texto-claro);
+  font-size: 13px;
+}
+
+/* Horário e mensagens não lidas, à direita */
+.conversation-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  color: var(--texto-claro);
+  font-size: 12px;
+}
+
+.conversation-unread {
+  min-width: 20px;
+  padding: 1px 6px;
+  background: var(--verde);
+  color: var(--branco);
+  border-radius: 999px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Aviso quando a aba não tem conversas: centralizado na lateral */
+.conversation-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 24px;
+  color: var(--texto-claro);
+  font-size: 14px;
+  text-align: center;
+}
+
+
+/* =========================================================
+   4. CONVERSA ABERTA (resto da tela)
+   ========================================================= */
+
+/* Aviso quando nenhuma conversa está aberta */
+.chat-placeholder {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--texto-claro);
+  font-size: 14px;
+}
+
+.chat-placeholder svg {
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke: var(--borda);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.chat-placeholder p {
+  margin: 0;
+}
+
+.chat-placeholder[hidden],
+.chat-window[hidden] {
+  display: none;
+}
+
+.chat-window {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Nome do contato em cima da conversa */
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.chat-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 14.5px;
+}
+
+.chat-title strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-title span {
+  color: var(--texto-claro);
+  font-size: 12.5px;
+}
+
+/* Botão ← de voltar para a lista: escondido no computador */
+.chat-back {
+  display: none;
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  background: none;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.chat-back svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Área das mensagens: fundo da página, com rolagem */
+.messages {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 18px;
+  padding-bottom: 96px; /* espaço para o campo flutuante (ajustado pelo script.js) */
+  list-style: none;
+  background: var(--fundo);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* Cada mensagem é um "balão" */
+.message {
+  max-width: min(520px, 75%);
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.message p {
+  margin: 0;
+  white-space: pre-wrap;      /* mantém as quebras de linha da mensagem */
+  overflow-wrap: anywhere;    /* palavra ou link muito longo quebra em vez de vazar */
+}
+
+/* --- Mensagens com imagem, vídeo ou arquivo --- */
+
+/* Imagem e vídeo: ocupam a largura do balão, até 320px, com cantos arredondados */
+.message-image,
+.message-video {
+  display: block;
+  max-width: 320px;
+  width: 100%;
+  border-radius: 8px;
+}
+
+.message-image img {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.message-video {
+  max-height: 360px;
+  background: #000000;
+}
+
+/* Arquivo: cartãozinho com ícone, nome e tamanho (clicar baixa) */
+.message-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 200px;
+  max-width: 320px;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--texto) 5%, transparent);
+  color: var(--texto);
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.message-file:hover {
+  background: color-mix(in srgb, var(--texto) 9%, transparent);
+}
+
+.message-file svg {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: var(--verde);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.message-file span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.message-file strong {
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis; /* nome comprido termina em "..." */
+}
+
+.message-file small {
+  color: var(--texto-claro);
+  font-size: 12px;
+}
+
+/* --- Nota interna (só a equipe vê) ---
+   Amarelo, para nunca ser confundida com uma mensagem enviada ao cliente */
+:root {
+  --nota-fundo: #fff6d5;
+  --nota-borda: #e8c34a;
+  --nota-texto: #7a5800; /* etiqueta "Nota interna" */
+}
+
+:root[data-theme="dark"] {
+  --nota-fundo: #2e2712;
+  --nota-borda: #8a6d1a;
+  --nota-texto: #f0cf6e;
+}
+
+/* Balão da nota: à direita (foi escrita pela equipe), amarelo e tracejado */
+.message-note {
+  align-self: flex-end;
+  background: var(--nota-fundo);
+  border: 1px dashed var(--nota-borda);
+}
+
+.note-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 3px;
+  color: var(--nota-texto);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.note-label svg,
+.note-banner svg {
+  flex-shrink: 0;
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Campo no modo nota: cartão amarelo (inclusive enquanto escreve,
+   quando o campo normal ficaria com a borda verde) */
+.composer.note-mode,
+.composer.note-mode:focus-within {
+  background: var(--nota-fundo);
+  border-color: var(--nota-borda);
+}
+
+/* Aviso em cima do campo no modo nota */
+.note-banner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: var(--nota-fundo);
+  color: var(--nota-texto);
+  border: 1px solid var(--nota-borda);
+  border-radius: 10px;
+  font-size: 12.5px;
+}
+
+.note-banner[hidden] {
+  display: none;
+}
+
+.note-banner span {
+  flex: 1;
+  min-width: 0;
+}
+
+.note-banner button {
+  padding: 2px 8px;
+  background: none;
+  color: var(--nota-texto);
+  border: 1px solid var(--nota-borda);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.note-banner button:hover {
+  background: color-mix(in srgb, var(--nota-borda) 25%, transparent);
+}
+
+/* Opção "Nota interna" no menu do "+": ícone em amarelo */
+.attach-menu .attach-note svg {
+  background: var(--nota-fundo);
+  stroke: var(--nota-texto);
+}
+
+/* Mensagem do contato: à esquerda, balão branco */
+.message-contact {
+  align-self: flex-start;
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  border-bottom-left-radius: 2px;
+}
+
+/* Mensagem do atendente: à direita, balão verde-claro */
+.message-agent {
+  align-self: flex-end;
+  background: var(--verde-claro);
+  border-bottom-right-radius: 2px;
+}
+
+.message-time {
+  display: block;
+  margin-top: 2px;
+  color: var(--texto-claro);
+  font-size: 11px;
+  text-align: right;
+}
+
+/* --- Campo para escrever e enviar: cartão FLUTUANTE ---
+   Fica solto por cima da parte de baixo das mensagens, afastado das
+   bordas, com cantos arredondados e sombra. O script.js aumenta o
+   espaço embaixo das mensagens conforme a altura do campo, para a
+   última mensagem nunca ficar escondida atrás dele. */
+.chat-window {
+  position: relative; /* o campo flutuante se posiciona aqui dentro */
+}
+
+.composer {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 18px;
+  display: flex;
+  align-items: flex-end; /* com várias linhas, o botão fica embaixo */
+  gap: 8px;
+  padding: 6px 6px 6px 8px;
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+:root[data-theme="dark"] .composer {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); /* no escuro a sombra precisa ser mais forte */
+}
+
+/* Escrevendo: a borda do cartão fica verde */
+.composer:focus-within {
+  border-color: var(--verde);
+}
+
+.composer textarea {
+  flex: 1;
+  max-height: 140px;  /* cresce até umas 6 linhas; depois rola */
+  padding: 10px 8px;
+  background: transparent;
+  color: var(--texto);
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  resize: none;       /* a altura é ajustada pelo script.js */
+  overflow-y: auto;
+}
+
+.composer textarea:focus {
+  outline: none;
+}
+
+.composer textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* --- Botão "+" e menuzinho de anexar --- */
+.attach {
+  position: relative; /* o menuzinho se posiciona a partir daqui */
+  flex-shrink: 0;
+}
+
+/* Botão "+" redondo, discreto, à esquerda do campo */
+.attach-toggle {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  background: none;
+  color: var(--texto-claro);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.attach-toggle:hover,
+.attach-toggle.open {
+  background: var(--fundo);
+  color: var(--texto);
+}
+
+.attach-toggle:disabled {
+  opacity: 0.4;
+  cursor: default;
+  background: none;
+}
+
+.attach-toggle svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  transition: transform 0.15s ease;
+}
+
+/* Menu aberto: o "+" gira e vira "×" (fechar) */
+.attach-toggle.open svg {
+  transform: rotate(45deg);
+}
+
+/* Menuzinho que abre acima do "+" */
+.attach-menu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 12px);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 170px;
+  padding: 6px;
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+:root[data-theme="dark"] .attach-menu {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.attach-menu[hidden] {
+  display: none;
+}
+
+.attach-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  background: none;
+  color: var(--texto);
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.attach-menu button:hover,
+.attach-menu button:focus-visible {
+  background: var(--fundo);
+  outline: none;
+}
+
+/* Ícone de cada opção num quadradinho verde-claro */
+.attach-menu svg {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  background: var(--verde-claro);
+  stroke: var(--verde);
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  border-radius: 8px;
+}
+
+/* --- Botão de emojis e painel --- */
+.emoji {
+  position: relative; /* o painel se posiciona a partir daqui */
+  flex-shrink: 0;
+  margin-left: -6px;  /* fica bem perto do "+" */
+}
+
+/* Mesmo jeito do botão "+": redondo e discreto */
+.emoji-toggle {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  background: none;
+  color: var(--texto-claro);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.emoji-toggle:hover,
+.emoji-toggle.open {
+  background: var(--fundo);
+  color: var(--texto);
+}
+
+.emoji-toggle:disabled {
+  opacity: 0.4;
+  cursor: default;
+  background: none;
+}
+
+.emoji-toggle svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Painel que abre acima do botão (parecido com o do WhatsApp):
+   busca e tom de pele no topo, abas das categorias e os emojis com rolagem */
+.emoji-panel {
+  position: absolute;
+  left: -44px; /* alinha com o "+" */
+  bottom: calc(100% + 12px);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  width: 372px;
+  max-width: calc(100vw - 24px);
+  height: 380px;
+  max-height: 60vh;
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+:root[data-theme="dark"] .emoji-panel {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.emoji-panel[hidden] {
+  display: none;
+}
+
+/* Topo: campo de busca + botão do tom de pele */
+.emoji-top {
+  position: relative; /* o menu de tons se posiciona a partir daqui */
+  display: flex;
+  gap: 6px;
+  padding: 10px 10px 6px;
+}
+
+.emoji-search {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 12px;
+  background: var(--fundo);
+  color: var(--texto);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+}
+
+.emoji-search:focus {
+  border-color: var(--verde);
+  outline: none;
+}
+
+.emoji-tone-toggle,
+.emoji-tones button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.emoji-tone-toggle:hover,
+.emoji-tones button:hover,
+.emoji-tones button.selected {
+  background: var(--fundo);
+}
+
+/* Menu com os 6 tons de pele */
+.emoji-tones {
+  position: absolute;
+  top: 46px;
+  right: 10px;
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+}
+
+.emoji-tones[hidden] {
+  display: none;
+}
+
+/* Abas das categorias: ícones em cinza, a aba atual colorida e sublinhada */
+.emoji-tabs {
+  display: flex;
+  padding: 0 6px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.emoji-tabs button {
+  flex: 1;
+  height: 34px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.emoji-tabs button:hover {
+  opacity: 1;
+}
+
+.emoji-tabs button.active {
+  filter: none;
+  opacity: 1;
+  box-shadow: inset 0 -2px 0 var(--verde);
+}
+
+/* Parte com rolagem onde ficam os emojis */
+.emoji-body {
+  position: relative; /* para as abas acharem a posição de cada categoria */
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 0 8px 10px;
+}
+
+.emoji-section[hidden] {
+  display: none;
+}
+
+/* Nome do grupo ("Recentes", "Smileys e pessoas"...) */
+.emoji-group-title {
+  margin: 0;
+  padding: 10px 4px 4px;
+  color: var(--texto-claro);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Emojis em grade, 9 por linha */
+.emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+}
+
+.emoji-grid button {
+  height: 38px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.emoji-grid button:hover,
+.emoji-grid button:focus-visible {
+  background: var(--fundo);
+  outline: none;
+}
+
+/* Aviso quando a busca não acha nada */
+.emoji-empty {
+  margin: 24px 0;
+  color: var(--texto-claro);
+  font-size: 13px;
+  text-align: center;
+}
+
+.emoji-empty[hidden] {
+  display: none;
+}
+
+/* Botão redondo verde com o avião de papel */
+.composer-send {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  background: var(--verde);
+  color: #ffffff;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+/* Modo escuro: o verde é claro, então o avião fica escuro */
+:root[data-theme="dark"] .composer-send {
+  color: #0f1115;
+}
+
+.composer-send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.composer-send svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Aviso quando a conversa ainda não tem mensagens */
+.messages-empty {
+  margin: auto;
+  color: var(--texto-claro);
+  font-size: 14px;
+}
+
+
+/* =========================================================
+   5. CELULAR E TELAS ESTREITAS
+   Não cabem as duas partes lado a lado: a lista ocupa a tela toda
+   e, ao abrir uma conversa (classe "chat-open"), a conversa toma o
+   lugar da lista, com o botão ← para voltar.
+   ========================================================= */
+@media (max-width: 760px) {
+  .chat-page {
+    height: calc(100dvh - 60px); /* dvh: altura real, sem a barra do navegador do celular */
+    padding: 4px 12px 12px;
+  }
+
+  .chat-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .chat {
+    display: none;
+  }
+
+  .chat-open .chat {
+    display: flex;
+  }
+
+  .chat-open .conversations {
+    display: none;
+  }
+
+  .chat-back {
+    display: block;
+  }
+}

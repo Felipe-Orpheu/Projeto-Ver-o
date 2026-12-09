@@ -1,0 +1,471 @@
+/* =========================================================
+   LAYOUT COMPARTILHADO — LinkOn Chatbot
+   Usado por TODAS as telas internas (Inicio e as próximas):
+   cores, modo claro/escuro, menu lateral, barra do topo e
+   títulos. Mudou aqui, muda em todas as telas.
+   O que é específico de uma tela fica no styles.css da pasta dela.
+   ========================================================= */
+
+/* =========================================================
+   1. CORES
+   Para mudar uma cor da tela inteira, basta alterar aqui.
+   ========================================================= */
+:root {
+  --fundo: #f4f6f8;         /* fundo da página (cinza bem claro, sem imagem) */
+  --branco: #ffffff;        /* barra do topo e cartões */
+  --borda: #e3e7ec;
+  --texto: #1f2937;
+  --texto-claro: #6b7280;   /* textos secundários */
+  --verde: #16a34a;         /* cor de destaque */
+  --verde-claro: #e8f7ee;   /* fundo dos ícones */
+}
+
+/* Modo escuro: o layout.js coloca data-theme="dark" na tag <html>
+   e estas cores substituem as de cima */
+:root[data-theme="dark"] {
+  --fundo: #0f1115;
+  --branco: #181b21;        /* no modo escuro, barra e cartões ficam cinza-escuro */
+  --borda: #2a2e36;
+  --texto: #e7e9ee;
+  --texto-claro: #9aa1ad;
+  --verde: #4ade80;
+  --verde-claro: #16291d;
+}
+
+/* =========================================================
+   2. BASE DA PÁGINA
+   ========================================================= */
+* {
+  box-sizing: border-box; /* a largura passa a incluir borda e espaçamento interno */
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: system-ui, "Segoe UI", Arial, sans-serif;
+}
+
+/* =========================================================
+   3. MENU LATERAL
+   Fica fixo à esquerda; a área principal começa depois dele.
+   ========================================================= */
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 240px;
+  padding: 0 12px;
+  background: var(--branco);
+  border-right: 1px solid var(--borda);
+  z-index: 20;
+  /* Coluna: marca e itens em cima, botão "Recolher menu" lá embaixo */
+  display: flex;
+  flex-direction: column;
+}
+
+.main {
+  margin-left: 240px; /* mesmo valor da largura do menu */
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 60px;
+  padding: 0 12px;
+  font-weight: 600;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--texto-claro);
+  text-decoration: none;
+  font-size: 14.5px;
+}
+
+.nav-item svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+a.nav-item:hover {
+  background: var(--fundo);
+  color: var(--texto);
+}
+
+/* Tela em que estamos: fundo verde-claro e texto verde */
+.nav-item.active {
+  background: var(--verde-claro);
+  color: var(--verde);
+  font-weight: 600;
+}
+
+/* Telas que ainda não existem: apagadas e sem clique */
+.nav-item.disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.nav-item small {
+  margin-left: auto; /* empurra o "Em breve" para a direita */
+  font-size: 11px;
+}
+
+/* Botão "Recolher menu": na parte de baixo do menu, com o mesmo
+   jeito dos itens, separado deles por uma linha */
+.sidebar-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  margin: auto 0 12px; /* margin-top: auto empurra o botão para o fim do menu */
+  padding: 0 12px;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: var(--texto-claro);
+  font: inherit;
+  font-size: 14.5px;
+  cursor: pointer;
+  position: relative; /* a linha de cima (::before) se posiciona a partir daqui */
+}
+
+.sidebar-toggle:hover {
+  background: var(--fundo);
+  color: var(--texto);
+}
+
+/* Linha fina acima do botão */
+.sidebar-toggle::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--borda);
+}
+
+.sidebar-toggle svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: transform 0.2s ease;
+}
+
+/* Fundo escuro atrás do menu: só usado no celular */
+.overlay {
+  display: none;
+}
+
+/* ---------------------------------------------------------
+   MENU RECOLHIDO (só no computador)
+   O botão "Recolher menu" coloca a classe "sidebar-collapsed" na
+   tag <html> (ver layout.js). O menu encolhe e mostra só os ícones.
+   --------------------------------------------------------- */
+@media (min-width: 861px) {
+  /* A animação só liga depois do primeiro clique (classe posta pelo
+     layout.js), para o menu não "deslizar" toda vez que a página recarrega */
+  .sidebar-animate .sidebar,
+  .sidebar-animate .main {
+    transition: width 0.2s ease, margin-left 0.2s ease;
+  }
+
+  .sidebar-collapsed .sidebar {
+    width: 68px;
+    overflow: hidden;
+  }
+
+  .sidebar-collapsed .main {
+    margin-left: 68px; /* mesmo valor da largura do menu recolhido */
+  }
+
+  /* Esconde os textos e deixa só os ícones, centralizados */
+  .sidebar-collapsed .brand-name,
+  .sidebar-collapsed .nav-label,
+  .sidebar-collapsed .nav-item small {
+    display: none;
+  }
+
+  .sidebar-collapsed .brand,
+  .sidebar-collapsed .nav-item,
+  .sidebar-collapsed .sidebar-toggle {
+    justify-content: center;
+    padding: 0;
+  }
+
+  /* Menu recolhido: a seta vira para a direita ("expandir") */
+  .sidebar-collapsed .sidebar-toggle svg {
+    transform: rotate(180deg);
+  }
+}
+
+/* =========================================================
+   4. BARRA DO TOPO
+   Transparente (sem fundo e sem linha embaixo): só os botões de
+   tema e "Sair" aparecem, à direita, sobre o fundo da página.
+   ========================================================= */
+.topbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  height: 60px;
+  padding: 0 24px;
+  background: transparent;
+}
+
+/* Título da tela dentro da barra do topo (opcional; usado em Conversas):
+   fica à esquerda, e margin-right: auto empurra os botões para a direita */
+.topbar-title {
+  margin: 0 auto 0 0;
+  font-size: 22px;
+  white-space: nowrap;
+}
+
+/* Com título na barra, o ☰ do celular fica colado à esquerda dele
+   (sem isso, o ☰ empurraria o título para a direita) */
+.topbar:has(.topbar-title) .menu-toggle {
+  margin-right: 12px;
+}
+
+/* Botão ☰: abre o menu no celular; no computador fica escondido */
+.menu-toggle {
+  display: none;
+  margin-right: auto; /* fica à esquerda, o resto vai para a direita */
+  width: 38px;
+  height: 38px;
+  padding: 8px;
+  background: none;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.menu-toggle svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.brand-icon {
+  width: 22px;
+  height: 22px;
+  fill: var(--verde);
+}
+
+/* Botão de tema e "Sair" lado a lado */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  background: var(--fundo);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  border-color: var(--verde);
+}
+
+.theme-toggle svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* Mostra só o ícone do modo para onde o botão leva:
+   no claro aparece a lua, no escuro aparece o sol */
+.icon-sun { display: none; }
+:root[data-theme="dark"] .icon-sun  { display: block; }
+:root[data-theme="dark"] .icon-moon { display: none; }
+
+.logout {
+  color: var(--texto-claro);
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.logout:hover {
+  color: var(--verde);
+}
+
+/* =========================================================
+   5. CONTEÚDO
+   ========================================================= */
+.content {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: 24px;
+}
+
+.subtitle {
+  margin: 0 0 24px;
+  color: var(--texto-claro);
+}
+
+/* Título de cada bloco ("Contatos", "Atendimentos") */
+.section-title {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--texto-claro);
+}
+
+/* Espaço entre um bloco de cartões e o título do próximo */
+.stats + .section-title {
+  margin-top: 32px;
+}
+
+/* =========================================================
+   6. MENU NO CELULAR
+   Em telas estreitas o menu fica escondido à esquerda e
+   desliza para dentro quando o layout.js coloca a classe "open".
+   ========================================================= */
+@media (max-width: 860px) {
+  .main {
+    margin-left: 0;
+  }
+
+  .sidebar {
+    transform: translateX(-100%); /* empurra o menu para fora da tela */
+    transition: transform 0.2s ease;
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  /* No celular o ☰ aparece e o botão "Recolher menu" some */
+  .menu-toggle {
+    display: block;
+  }
+
+  .sidebar-toggle {
+    display: none;
+  }
+
+  .overlay.open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 10; /* abaixo do menu (20), acima do conteúdo */
+  }
+
+  .topbar {
+    padding: 0 16px;
+  }
+}
+
+/* =========================================================
+   7. CARTÕES COM OS NÚMEROS (usados em várias telas)
+   Cartões compactos, três em fila no computador.
+   Dentro de cada cartão: ícone à esquerda, nome e número à direita.
+   ========================================================= */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.stat {
+  display: grid;
+  grid-template-columns: auto 1fr; /* coluna do ícone + coluna do texto */
+  grid-template-rows: auto auto;   /* linha do nome + linha do número */
+  column-gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
+/* Quadradinho verde-claro com o ícone dentro; ocupa as duas linhas */
+.stat-icon {
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: var(--verde-claro);
+  border-radius: 8px;
+}
+
+.stat-icon svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: var(--verde);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.stat-label {
+  font-size: 12.5px;
+  color: var(--texto-claro);
+  white-space: nowrap;      /* o nome não quebra em duas linhas... */
+  overflow: hidden;
+  text-overflow: ellipsis;  /* ...e, se não couber, termina em "..." */
+}
+
+.stat-value {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums; /* algarismos com a mesma largura */
+}
+
+@media (max-width: 640px) {
+  .stats {
+    grid-template-columns: 1fr;
+  }
+}
