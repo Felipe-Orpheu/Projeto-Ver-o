@@ -1,9 +1,11 @@
 // =========================================================
 // CONFIGURAÇÕES — LinkOn Chatbot
-// Início com um botão para cada assunto (por enquanto só "Usuários").
+// Início com um botão para cada assunto ("Usuários" e "Departamentos").
 // Na aba Usuários: lista, busca e janela para editar nome,
 // e-mail, telefone e senha (com confirmação).
-// Enquanto não há servidor, os usuários ficam guardados no
+// Na aba Departamentos: lista, busca e janela para criar,
+// editar e excluir departamentos (com confirmação).
+// Enquanto não há servidor, os dados ficam guardados no
 // navegador (localStorage) e a senha nova não é gravada.
 // =========================================================
 
@@ -86,10 +88,16 @@ function normalizeText(text) {
   return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
+// Nome do departamento do usuário, ou "" se não tiver (ou se foi excluído)
+function departmentName(user) {
+  const department = departments.find((item) => item.id === user.departmentId);
+  return department ? department.name : "";
+}
+
 function renderUsers() {
   const query = normalizeText(userSearch.value.trim());
   const visible = users.filter((user) =>
-    normalizeText(`${user.name} ${user.email} ${user.phone}`).includes(query));
+    normalizeText(`${user.name} ${user.email} ${user.phone} ${departmentName(user)}`).includes(query));
 
   usersList.replaceChildren(...visible.map((user) => {
     const row = document.createElement("tr");
@@ -104,6 +112,16 @@ function renderUsers() {
     initial.setAttribute("aria-hidden", "true");
     initial.textContent = (user.name.trim()[0] || "?").toUpperCase();
     nameBox.append(initial, user.name);
+
+    // Etiqueta com o departamento, ao lado do nome
+    const department = departmentName(user);
+    if (department) {
+      const badge = document.createElement("span");
+      badge.className = "department-badge";
+      badge.textContent = department;
+      badge.title = "Departamento";
+      nameBox.append(badge);
+    }
     nameCell.append(nameBox);
 
     const emailCell = document.createElement("td");
@@ -187,16 +205,30 @@ const userForm       = document.getElementById("user-form");
 const nameInput      = document.getElementById("user-name");
 const emailInput     = document.getElementById("user-email");
 const phoneInput     = document.getElementById("user-phone");
+const departmentInput = document.getElementById("user-department");
 const passwordInput  = document.getElementById("user-password");
 const confirmInput   = document.getElementById("user-password-confirm");
 const showPassword   = document.getElementById("show-password");
 const modalTitle     = document.getElementById("modal-title");
+const modalSubtitle  = document.getElementById("modal-subtitle");
 const modalActions   = document.getElementById("modal-actions");
 const confirmBox     = document.getElementById("confirm-box");
 const confirmName    = document.getElementById("confirm-name");
 const modalTabs      = document.querySelectorAll("[data-modal-tab].tab");
 const modalPanels    = document.querySelectorAll(".modal-panel");
-const allInputs      = [nameInput, emailInput, phoneInput, passwordInput, confirmInput];
+const allInputs      = [nameInput, emailInput, phoneInput, departmentInput, passwordInput, confirmInput];
+
+// Monta as opções do campo "Departamento" com os departamentos cadastrados
+function fillDepartmentOptions(selectedId) {
+  const none = new Option("Sem departamento", "");
+  const options = [...departments]
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+    .map((department) => new Option(department.name, String(department.id)));
+  departmentInput.replaceChildren(none, ...options);
+  departmentInput.value = selectedId != null && departments.some((d) => d.id === selectedId)
+    ? String(selectedId)
+    : "";
+}
 
 let editingId = null;
 
@@ -229,10 +261,12 @@ function openUserModal(id) {
   setPasswordVisible(false);
   setConfirmVisible(false);
 
-  modalTitle.textContent = `Editar ${user.name}`;
+  modalTitle.textContent = "Editar";
+  modalSubtitle.textContent = user.name;
   nameInput.value  = user.name;
   emailInput.value = user.email;
   phoneInput.value = user.phone;
+  fillDepartmentOptions(user.departmentId);
 
   openModalTab("dados");
   modal.showModal();
@@ -269,6 +303,7 @@ function applyChanges(changedPassword) {
   user.name  = nameInput.value.trim();
   user.email = emailInput.value.trim();
   user.phone = phoneInput.value.trim();
+  user.departmentId = departmentInput.value ? Number(departmentInput.value) : null;
   // TODO (servidor): enviar a senha nova (passwordInput.value) para o
   // servidor. Ela não é guardada no navegador, por segurança.
 
@@ -345,7 +380,425 @@ function showToast(text, type = "success") {
 
 
 // ---------------------------------------------------------
-// 7. MONTANDO A TELA
+// 7. DEPARTAMENTOS
+// Mesma ideia dos usuários: guardados no navegador, com lista,
+// busca e uma janela. A mesma janela serve para criar (sem id)
+// e para editar (com id); ao editar aparece o botão "Excluir".
+// O id de cada departamento é o que será usado para vincular
+// os usuários a ele.
+// ---------------------------------------------------------
+const DEPARTMENTS_KEY = "departamentos";
+
+function loadDepartments() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DEPARTMENTS_KEY));
+    if (Array.isArray(saved)) return saved;
+  } catch {
+    // sem localStorage ou dado estragado: usa os exemplos
+  }
+  return (window.exampleDepartments || []).map((department) => ({ ...department }));
+}
+
+function saveDepartments() {
+  try {
+    localStorage.setItem(DEPARTMENTS_KEY, JSON.stringify(departments));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+let departments = loadDepartments();
+
+// --- Lista (com busca) ---
+const departmentsList   = document.getElementById("departments-list");
+const departmentsEmpty  = document.getElementById("departments-empty");
+const departmentSearch  = document.getElementById("department-search");
+
+function renderDepartments() {
+  const query = normalizeText(departmentSearch.value.trim());
+  const visible = departments
+    .filter((department) =>
+      normalizeText(`${department.name} ${department.description}`).includes(query))
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+
+  departmentsList.replaceChildren(...visible.map((department) => {
+    const row = document.createElement("tr");
+
+    // Nome com a bolinha da inicial
+    const nameCell = document.createElement("td");
+    nameCell.className = "name-cell";
+    const nameBox = document.createElement("div");
+    nameBox.className = "user-name";
+    const initial = document.createElement("span");
+    initial.className = "initial";
+    initial.setAttribute("aria-hidden", "true");
+    initial.textContent = (department.name.trim()[0] || "?").toUpperCase();
+    nameBox.append(initial, department.name);
+    nameCell.append(nameBox);
+
+    const descriptionCell = document.createElement("td");
+    descriptionCell.textContent = department.description || "—";
+    if (!department.description) descriptionCell.className = "muted";
+
+    const actionCell = document.createElement("td");
+    actionCell.className = "actions-cell";
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "btn-small";
+    editButton.textContent = "Editar";
+    editButton.setAttribute("aria-label", `Editar ${department.name}`);
+    editButton.addEventListener("click", () => openDepartmentModal(department.id));
+    actionCell.append(editButton);
+
+    row.append(nameCell, descriptionCell, actionCell);
+    return row;
+  }));
+
+  departmentsEmpty.hidden = visible.length > 0;
+  departmentsEmpty.textContent = departments.length
+    ? "Nenhum departamento encontrado."
+    : "Nenhum departamento cadastrado.";
+}
+
+departmentSearch.addEventListener("input", renderDepartments);
+
+// --- Validação ---
+function validateDepartmentName(name, departmentId) {
+  if (name === "") return "Informe o nome do departamento.";
+  if (name.length < 2) return "O nome deve ter pelo menos 2 letras.";
+  const inUse = departments.some((department) =>
+    department.id !== departmentId && normalizeText(department.name) === normalizeText(name));
+  if (inUse) return "Já existe um departamento com este nome.";
+  return "";
+}
+
+// --- Janela de criar / editar ---
+const departmentModal        = document.getElementById("department-modal");
+const departmentForm         = document.getElementById("department-form");
+const departmentNameInput    = document.getElementById("department-name");
+const departmentDescInput    = document.getElementById("department-description");
+const departmentModalTitle   = document.getElementById("department-modal-title");
+const departmentModalSubtitle = document.getElementById("department-modal-subtitle");
+const departmentActions      = document.getElementById("department-modal-actions");
+const departmentDeleteButton = document.getElementById("department-delete");
+const departmentConfirmBox   = document.getElementById("department-confirm-box");
+const departmentConfirmName  = document.getElementById("department-confirm-name");
+const departmentInputs       = [departmentNameInput, departmentDescInput];
+
+// null = criando um departamento novo
+let editingDepartmentId = null;
+
+function setDepartmentConfirmVisible(isVisible) {
+  departmentConfirmBox.hidden = !isVisible;
+  departmentActions.hidden = isVisible;
+  departmentInputs.forEach((input) => { input.disabled = isVisible; });
+}
+
+// Sem id: janela para criar. Com id: janela para editar.
+function openDepartmentModal(id = null) {
+  const department = departments.find((item) => item.id === id);
+  editingDepartmentId = department ? department.id : null;
+
+  departmentForm.reset();
+  departmentInputs.forEach((input) => showError(input, ""));
+  setDepartmentConfirmVisible(false);
+
+  if (department) {
+    departmentModalTitle.textContent = "Editar";
+    departmentModalSubtitle.textContent = department.name;
+    departmentNameInput.value = department.name;
+    departmentDescInput.value = department.description;
+  } else {
+    departmentModalTitle.textContent = "Novo departamento";
+    departmentModalSubtitle.textContent = "";
+  }
+  departmentModalSubtitle.hidden = !department;
+  departmentDeleteButton.hidden = !department;
+
+  departmentModal.showModal();
+  departmentNameInput.focus();
+}
+
+function closeDepartmentModal() {
+  departmentModal.close();
+  editingDepartmentId = null;
+}
+
+document.getElementById("department-new").addEventListener("click", () => openDepartmentModal());
+document.getElementById("department-modal-close").addEventListener("click", closeDepartmentModal);
+document.getElementById("department-modal-cancel").addEventListener("click", closeDepartmentModal);
+
+// Clicar no fundo escuro, fora da janela, também fecha
+departmentModal.addEventListener("click", (event) => {
+  if (event.target === departmentModal) closeDepartmentModal();
+});
+
+// Apaga o erro assim que a pessoa volta a digitar
+departmentInputs.forEach((input) => {
+  input.addEventListener("input", () => showError(input, ""));
+});
+
+// Grava (ou avisa que não deu) e atualiza a lista
+function finishDepartmentChange(message) {
+  const saved = saveDepartments();
+  renderDepartments();
+  renderUsers(); // o nome do departamento aparece na lista de usuários
+  closeDepartmentModal();
+  if (saved) showToast(message);
+  else showToast("Não foi possível salvar: o navegador está bloqueando o armazenamento.", "fail");
+}
+
+departmentForm.addEventListener("submit", (event) => {
+  event.preventDefault(); // não recarrega a página
+
+  const name        = departmentNameInput.value.trim();
+  const description = departmentDescInput.value.trim();
+  const nameError   = validateDepartmentName(name, editingDepartmentId);
+  showError(departmentNameInput, nameError);
+  if (nameError) {
+    departmentNameInput.focus();
+    return;
+  }
+
+  // TODO (servidor): enviar o departamento criado/alterado para o servidor.
+  const department = departments.find((item) => item.id === editingDepartmentId);
+  if (department) {
+    department.name = name;
+    department.description = description;
+    finishDepartmentChange("Departamento atualizado.");
+  } else {
+    // id novo = maior id existente + 1
+    const nextId = departments.reduce((max, item) => Math.max(max, item.id), 0) + 1;
+    departments.push({ id: nextId, name, description });
+    finishDepartmentChange("Departamento criado.");
+  }
+});
+
+// --- Excluir (com confirmação) ---
+departmentDeleteButton.addEventListener("click", () => {
+  const department = departments.find((item) => item.id === editingDepartmentId);
+  if (!department) return;
+  departmentConfirmName.textContent = department.name;
+  setDepartmentConfirmVisible(true);
+  document.getElementById("department-confirm-no").focus();
+});
+
+document.getElementById("department-confirm-no").addEventListener("click", () => {
+  setDepartmentConfirmVisible(false);
+  departmentDeleteButton.focus();
+});
+
+document.getElementById("department-confirm-yes").addEventListener("click", () => {
+  // TODO (servidor): excluir no servidor e tirar o vínculo dos usuários.
+  departments = departments.filter((item) => item.id !== editingDepartmentId);
+  // Quem estava neste departamento fica sem departamento
+  users.forEach((user) => {
+    if (user.departmentId === editingDepartmentId) user.departmentId = null;
+  });
+  saveUsers();
+  finishDepartmentChange("Departamento excluído.");
+});
+
+
+// ---------------------------------------------------------
+// 8. ETIQUETAS
+// Mesma ideia dos departamentos (lista, busca e uma janela), mas os
+// dados ficam em ../Compartilhado/etiquetas.js, porque o perfil dos
+// contatos (telas Conversas e Contatos) também usa as etiquetas.
+// ---------------------------------------------------------
+const tagsList   = document.getElementById("tags-list");
+const tagsEmpty  = document.getElementById("tags-empty");
+const tagSearch  = document.getElementById("tag-search");
+
+function colorName(value) {
+  return (Tags.COLORS.find((color) => color.value === value) || {}).label || "";
+}
+
+function renderTags() {
+  const allTags = Tags.all();
+  const query = normalizeText(tagSearch.value.trim());
+  const visible = allTags.filter((tag) =>
+    normalizeText(`${tag.name} ${colorName(tag.color)}`).includes(query));
+
+  tagsList.replaceChildren(...visible.map((tag) => {
+    const row = document.createElement("tr");
+
+    const nameCell = document.createElement("td");
+    const chip = document.createElement("span");
+    chip.className = "tag-chip";
+    chip.textContent = tag.name;
+    Tags.paint(chip, tag);
+    nameCell.append(chip);
+
+    const colorCell = document.createElement("td");
+    const swatch = document.createElement("span");
+    swatch.className = "color-dot";
+    swatch.style.background = tag.color;
+    swatch.setAttribute("aria-hidden", "true");
+    colorCell.append(swatch, colorName(tag.color));
+
+    const actionCell = document.createElement("td");
+    actionCell.className = "actions-cell";
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "btn-small";
+    editButton.textContent = "Editar";
+    editButton.setAttribute("aria-label", `Editar ${tag.name}`);
+    editButton.addEventListener("click", () => openTagModal(tag.id));
+    actionCell.append(editButton);
+
+    row.append(nameCell, colorCell, actionCell);
+    return row;
+  }));
+
+  tagsEmpty.hidden = visible.length > 0;
+  tagsEmpty.textContent = allTags.length ? "Nenhuma etiqueta encontrada." : "Nenhuma etiqueta cadastrada.";
+}
+
+tagSearch.addEventListener("input", renderTags);
+Tags.onChange(renderTags); // mudou em outra aba
+
+// --- Janela de criar / editar ---
+const tagModal         = document.getElementById("tag-modal");
+const tagForm          = document.getElementById("tag-form");
+const tagNameInput     = document.getElementById("tag-name");
+const tagColors        = document.getElementById("tag-colors");
+const tagPreview       = document.getElementById("tag-preview");
+const tagModalTitle    = document.getElementById("tag-modal-title");
+const tagModalSubtitle = document.getElementById("tag-modal-subtitle");
+const tagActions       = document.getElementById("tag-modal-actions");
+const tagDeleteButton  = document.getElementById("tag-delete");
+const tagConfirmBox    = document.getElementById("tag-confirm-box");
+
+// null = criando uma etiqueta nova
+let editingTagId = null;
+
+// Uma bolinha de cor para cada opção (rádio: só dá para escolher uma)
+tagColors.replaceChildren(...Tags.COLORS.map((color) => {
+  const option = document.createElement("label");
+  option.className = "color-option";
+  option.title = color.label;
+  const radio = document.createElement("input");
+  radio.type = "radio";
+  radio.name = "tag-color";
+  radio.value = color.value;
+  radio.setAttribute("aria-label", color.label);
+  const dot = document.createElement("span");
+  dot.style.background = color.value;
+  option.append(radio, dot);
+  return option;
+}));
+
+function selectedTagColor() {
+  return tagForm.elements["tag-color"].value || Tags.COLORS[0].value;
+}
+
+function renderTagPreview() {
+  tagPreview.textContent = tagNameInput.value.trim() || "Etiqueta";
+  Tags.paint(tagPreview, { color: selectedTagColor() });
+}
+
+tagNameInput.addEventListener("input", () => {
+  showError(tagNameInput, "");
+  renderTagPreview();
+});
+tagColors.addEventListener("change", renderTagPreview);
+
+function setTagConfirmVisible(isVisible) {
+  tagConfirmBox.hidden = !isVisible;
+  tagActions.hidden = isVisible;
+  tagNameInput.disabled = isVisible;
+}
+
+// Sem id: janela para criar. Com id: janela para editar.
+function openTagModal(id = null) {
+  const tag = id === null ? null : Tags.get(id);
+  editingTagId = tag ? tag.id : null;
+
+  tagForm.reset();
+  showError(tagNameInput, "");
+  setTagConfirmVisible(false);
+
+  if (tag) {
+    tagModalTitle.textContent = "Editar";
+    tagModalSubtitle.textContent = tag.name;
+    tagNameInput.value = tag.name;
+  } else {
+    tagModalTitle.textContent = "Nova etiqueta";
+    tagModalSubtitle.textContent = "";
+  }
+  tagForm.elements["tag-color"].value = tag ? tag.color : Tags.COLORS[0].value;
+  tagModalSubtitle.hidden = !tag;
+  tagDeleteButton.hidden = !tag;
+  renderTagPreview();
+
+  tagModal.showModal();
+  tagNameInput.focus();
+}
+
+function closeTagModal() {
+  tagModal.close();
+  editingTagId = null;
+}
+
+document.getElementById("tag-new").addEventListener("click", () => openTagModal());
+document.getElementById("tag-modal-close").addEventListener("click", closeTagModal);
+document.getElementById("tag-modal-cancel").addEventListener("click", closeTagModal);
+tagModal.addEventListener("click", (event) => {
+  if (event.target === tagModal) closeTagModal(); // clicou no fundo escuro
+});
+
+function finishTagChange(saved, message) {
+  renderTags();
+  closeTagModal();
+  if (saved) showToast(message);
+  else showToast("Não foi possível salvar: o navegador está bloqueando o armazenamento.", "fail");
+}
+
+tagForm.addEventListener("submit", (event) => {
+  event.preventDefault(); // não recarrega a página
+  const name = tagNameInput.value.trim();
+  const nameError = Tags.validateName(name, editingTagId);
+  showError(tagNameInput, nameError);
+  if (nameError) {
+    tagNameInput.focus();
+    return;
+  }
+
+  // TODO (servidor): enviar a etiqueta criada/alterada para o servidor.
+  const isNew = editingTagId === null;
+  const data = { name, color: selectedTagColor() };
+  const { ok } = Tags.save(isNew ? data : { ...data, id: editingTagId });
+  finishTagChange(ok, isNew ? "Etiqueta criada." : "Etiqueta atualizada.");
+});
+
+// --- Excluir (com confirmação) ---
+tagDeleteButton.addEventListener("click", () => {
+  const tag = Tags.get(editingTagId);
+  if (!tag) return;
+  document.getElementById("tag-confirm-name").textContent = tag.name;
+  setTagConfirmVisible(true);
+  document.getElementById("tag-confirm-no").focus();
+});
+
+document.getElementById("tag-confirm-no").addEventListener("click", () => {
+  setTagConfirmVisible(false);
+  tagDeleteButton.focus();
+});
+
+document.getElementById("tag-confirm-yes").addEventListener("click", () => {
+  // TODO (servidor): excluir no servidor e tirar a etiqueta dos contatos.
+  // Aqui no navegador, os contatos só deixam de mostrar a etiqueta
+  // excluída (ver Contacts.tagsOf em ../Compartilhado/contatos.js).
+  finishTagChange(Tags.remove(editingTagId), "Etiqueta excluída.");
+});
+
+
+// ---------------------------------------------------------
+// 9. MONTANDO A TELA
 // ---------------------------------------------------------
 showSettingsTab(new URLSearchParams(location.search).get("aba"));
 renderUsers();
+renderDepartments();
+renderTags();

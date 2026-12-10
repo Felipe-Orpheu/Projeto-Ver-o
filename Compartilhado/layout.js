@@ -281,3 +281,40 @@ if (userButton && userMenu) {
   sidebarToggle.addEventListener("click", () => setUserMenuOpen(false));
   overlay.addEventListener("click", () => setUserMenuOpen(false));
 }
+
+
+// ---------------------------------------------------------
+// 4. TROCA DE TELA RÁPIDA
+// Ao passar o mouse (ou encostar o dedo) num link do menu, o
+// navegador já prepara a próxima tela em segundo plano; ao clicar,
+// ela aparece na hora, sem piscar. Só funciona no Chrome/Edge com
+// o site aberto por um servidor; nos outros casos é ignorado.
+// ---------------------------------------------------------
+if (HTMLScriptElement.supports && HTMLScriptElement.supports("speculationrules")) {
+  const rules = document.createElement("script");
+  rules.type = "speculationrules";
+  rules.textContent = JSON.stringify({
+    prerender: [{
+      source: "document",
+      where: { selector_matches: ".nav a[href], .user-menu a[href]" },
+      eagerness: "moderate",
+    }],
+  });
+  document.head.append(rules);
+}
+
+// Uma tela preparada antes (ou que voltou pelo botão "Voltar") pode
+// estar com o tema, o menu ou a foto de antes: atualiza ao aparecer.
+function refreshSharedLayout() {
+  applyTheme(getSavedTheme() || (prefersDark ? "dark" : "light"));
+  setMenuCollapsed(getSavedCollapsed());
+  setMenuOpen(false);
+  if (userButton && userMenu) {
+    renderUser();
+    setUserMenuOpen(false);
+  }
+}
+document.addEventListener("prerenderingchange", refreshSharedLayout);
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) refreshSharedLayout();
+});

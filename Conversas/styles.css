@@ -26,6 +26,60 @@
   display: grid;
   grid-template-columns: 360px 1fr;
   gap: 12px;
+  position: relative; /* o perfil, em telas médias, se posiciona a partir daqui */
+}
+
+/* Com o perfil do contato aberto: terceira coluna à direita */
+.chat-layout.profile-open {
+  grid-template-columns: 360px 1fr 320px;
+}
+
+/* Telas médias: não cabem três colunas, o perfil fica por cima da conversa */
+@media (max-width: 1199px) {
+  .chat-layout.profile-open {
+    grid-template-columns: 360px 1fr;
+  }
+
+  .chat-layout .contact-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 8;
+    width: min(340px, 100%);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+  }
+}
+
+/* Botão com a bolinha e o nome em cima da conversa: abre o perfil */
+.chat-contact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin: -4px -6px;
+  padding: 4px 10px 4px 6px;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-contact:hover:not(:disabled),
+.chat-contact[aria-expanded="true"] {
+  background: var(--fundo);
+}
+
+.chat-contact:focus-visible {
+  outline: 2px solid var(--verde);
+}
+
+/* Grupos não têm perfil: fica como texto normal */
+.chat-contact:disabled {
+  cursor: default;
 }
 
 /* Os dois cartões (lista e conversa) */
@@ -1291,8 +1345,15 @@
     padding: 4px 12px 12px;
   }
 
-  .chat-layout {
+  .chat-layout,
+  .chat-layout.profile-open {
     grid-template-columns: 1fr;
+  }
+
+  /* Perfil do contato: ocupa a tela toda, por cima da conversa */
+  .chat-layout .contact-panel {
+    width: 100%;
+    box-shadow: none;
   }
 
   .chat {

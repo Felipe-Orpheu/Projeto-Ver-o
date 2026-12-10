@@ -46,7 +46,7 @@ body::before {
   position: fixed;  /* cobre a tela inteira */
   inset: 0;
   z-index: -1;      /* fica atrás do conteúdo */
-  background: url("fundo.png") center / cover;
+  background: url("fundo.jpg") center / cover;
   filter: blur(10px);      /* intensidade do desfoque: aumente ou diminua */
   transform: scale(1.1);   /* esconde as bordas borradas da imagem */
 }

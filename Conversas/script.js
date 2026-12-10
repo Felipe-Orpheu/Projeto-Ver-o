@@ -16,6 +16,7 @@
 // Cada conversa da lista deve ter este formato:
 //   {
 //     name: "Maria Souza",
+//     phone: "(11) 91234-5678", // liga a conversa ao perfil do contato (ver seção 10)
 //     lastMessage: "Obrigada!",
 //     time: "14:32",
 //     unread: 2,                // mensagens não lidas; 0 não mostra a bolinha
@@ -55,9 +56,27 @@ function renderCounts() {
   }
 }
 
-// Primeira letra do nome, para a bolinha
-function initialOf(name) {
-  return name.trim().charAt(0).toUpperCase();
+// Contato (perfil) da conversa. Grupos não têm perfil.
+// Na primeira vez, acha o contato pelo telefone (ou cria um novo)
+// e guarda o id dele na conversa (ver ../Compartilhado/contatos.js).
+function isGroup(conversation) {
+  return conversations.groups.includes(conversation);
+}
+
+function contactOf(conversation) {
+  if (isGroup(conversation)) return null;
+  let contact = conversation.contactId ? Contacts.get(conversation.contactId) : null;
+  if (!contact) {
+    contact = Contacts.ensure({ name: conversation.name, phone: conversation.phone });
+    conversation.contactId = contact.id;
+  }
+  return contact;
+}
+
+// Nome mostrado: o do perfil (se foi editado lá, muda aqui também)
+function displayName(conversation) {
+  const contact = contactOf(conversation);
+  return contact ? contact.name : conversation.name;
 }
 
 
@@ -86,7 +105,7 @@ function renderList() {
   const visible = items
     .map((conversation, index) => ({ conversation, index }))
     .filter(({ conversation }) =>
-      normalizeSearch(`${conversation.name} ${conversation.lastMessage || ""}`).includes(query));
+      normalizeSearch(`${displayName(conversation)} ${conversation.lastMessage || ""}`).includes(query));
 
   // Aba vazia (ou pesquisa sem resultado): mostra o aviso no lugar da lista
   if (visible.length === 0) {
@@ -109,12 +128,14 @@ function renderList() {
 
     const avatar = document.createElement("span");
     avatar.className = "conversation-avatar";
-    avatar.textContent = initialOf(conversation.name);
+    const shownName = displayName(conversation);
+    // Foto do contato (ou a inicial). Grupo: sempre a inicial.
+    Contacts.fillAvatar(avatar, contactOf(conversation) || { name: shownName });
 
     const text = document.createElement("div");
     text.className = "conversation-text";
     const name = document.createElement("strong");
-    name.textContent = conversation.name;
+    name.textContent = shownName;
     const message = document.createElement("span");
     message.textContent = conversation.lastMessage || "";
     text.append(name, message);
@@ -293,9 +314,7 @@ function openConversation(conversation) {
   openedConversation = conversation;
   conversation.unread = 0;
 
-  document.getElementById("chat-avatar").textContent = initialOf(conversation.name);
-  document.getElementById("chat-name").textContent   = conversation.name;
-  document.getElementById("chat-status").textContent = TABS[currentTab].name;
+  renderChatHeader();
   closeChat.hidden = currentTab === "closed"; // a fechada já está encerrada
   setCloseConfirmOpen(false);
 
@@ -305,10 +324,31 @@ function openConversation(conversation) {
   renderMessages(conversation);
   renderList(); // destaca a conversa aberta e tira a bolinha de não lidas
   resetComposer();
+  // Perfil aberto: passa a mostrar o contato desta conversa (grupo não tem: fecha)
+  if (isProfileOpen()) {
+    if (contactOf(conversation)) showProfile(conversation);
+    else setProfileOpen(false);
+  }
   if (!composer.hidden && !composerInput.disabled) composerInput.focus(); // já dá para começar a escrever
 }
 
+// Nome e bolinha em cima da conversa. Clicar neles abre o perfil.
+const chatContact = document.getElementById("chat-contact");
+
+function renderChatHeader() {
+  const conversation = openedConversation;
+  if (!conversation) return;
+  const name = displayName(conversation);
+  const hasProfile = Boolean(contactOf(conversation));
+  Contacts.fillAvatar(document.getElementById("chat-avatar"), contactOf(conversation) || { name });
+  document.getElementById("chat-name").textContent   = name;
+  document.getElementById("chat-status").textContent = TABS[currentTab].name;
+  chatContact.disabled = !hasProfile;
+  chatContact.title = hasProfile ? "Ver perfil do contato" : "";
+}
+
 function closeConversation() {
+  setProfileOpen(false);
   openedConversation = null;
   placeholder.hidden = false;
   chatWindow.hidden  = true;
@@ -376,17 +416,23 @@ document.addEventListener("keydown", (event) => {
 
 // ---------------------------------------------------------
 // 5. MENSAGEM NOVA DE UM CONTATO
-// receiveMessage("pending", "Maria Souza", { from: "contact", text: "Oi", time: "14:40" })
-// Coloca a mensagem na conversa com esse nome, dentro da aba
-// indicada; se a conversa ainda não existe, cria uma nova.
+// receiveMessage("pending", { name: "Maria Souza", phone: "(11) 91234-5678" },
+//                { from: "contact", text: "Oi", time: "14:40" })
+// Coloca a mensagem na conversa desse telefone (sem telefone, desse
+// nome), dentro da aba indicada; se a conversa ainda não existe, cria
+// uma nova. Também aceita só o nome: receiveMessage("pending", "Maria", ...).
 // A conversa sobe para o topo da lista e, se não estiver aberta,
 // ganha +1 na bolinha de não lidas.
 // Quando houver um servidor, é esta função que deve ser chamada
 // a cada mensagem que chegar.
 // ---------------------------------------------------------
-function receiveMessage(tab, name, message) {
-  const conversation = conversations[tab].find((item) => item.name === name)
-    || { name, unread: 0, messages: [] };
+function receiveMessage(tab, sender, message) {
+  const { name, phone = "" } = typeof sender === "string" ? { name: sender } : sender;
+  const phoneDigits = Contacts.digits(phone);
+  const conversation = conversations[tab].find((item) => phoneDigits
+      ? Contacts.digits(item.phone) === phoneDigits
+      : item.name === name)
+    || { name, phone, unread: 0, messages: [] };
   addMessage(tab, conversation, message);
 }
 
@@ -398,6 +444,7 @@ function addMessage(tab, conversation, message) {
   if (position !== -1) tabList.splice(position, 1); // tira da posição antiga
   tabList.unshift(conversation);                    // e coloca no topo
 
+  contactOf(conversation); // cliente novo já entra na tela Contatos
   conversation.messages = conversation.messages || [];
   conversation.messages.push(message);
   conversation.lastMessage = previewOf(message);
@@ -1071,11 +1118,79 @@ document.addEventListener("keydown", (event) => {
 
 
 // ---------------------------------------------------------
-// 10. MONTANDO A TELA
+// 10. PERFIL DO CONTATO (painel à direita da conversa)
+// Clicar no nome/bolinha em cima da conversa abre o perfil do
+// contato: nome, telefone, e-mail, empresa, etiquetas e anotações.
+// O perfil é o mesmo da tela Contatos (../Compartilhado/perfil-contato.js):
+// editou aqui, muda lá. Grupos não têm perfil.
+// Em telas médias o painel fica por cima da conversa; no celular,
+// ocupa a tela toda (o × volta para a conversa).
+// ---------------------------------------------------------
+const chatLayout   = document.getElementById("chat-layout");
+const contactPanel = document.getElementById("contact-panel");
+
+const profile = createContactProfile(contactPanel, {
+  onSaved() {
+    renderChatHeader(); // nome novo em cima da conversa
+    renderList();       // e na lista
+  },
+  onClose() {
+    setProfileOpen(false);
+    chatContact.focus();
+  },
+  link: (contact) => ({ href: `../Contatos/index.html?id=${contact.id}`, text: "Abrir em Contatos →" }),
+});
+
+function isProfileOpen() {
+  return !contactPanel.hidden;
+}
+
+function showProfile(conversation) {
+  const contact = contactOf(conversation);
+  if (contact) profile.show(contact.id);
+}
+
+function setProfileOpen(isOpen) {
+  contactPanel.hidden = !isOpen;
+  chatLayout.classList.toggle("profile-open", isOpen);
+  chatContact.setAttribute("aria-expanded", String(isOpen));
+}
+
+chatContact.addEventListener("click", () => {
+  if (!openedConversation || chatContact.disabled) return;
+  if (isProfileOpen()) {
+    setProfileOpen(false);
+    return;
+  }
+  showProfile(openedConversation);
+  setProfileOpen(true);
+});
+
+// Esc dentro do perfil fecha ele e volta para o nome da conversa
+contactPanel.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    setProfileOpen(false);
+    chatContact.focus();
+  }
+});
+
+// Contatos mudaram em outra aba (ex.: na tela Contatos): atualiza os nomes.
+// O perfil aberto não é recarregado, para não apagar o que está sendo digitado.
+Contacts.onChange(() => {
+  renderList();
+  renderChatHeader();
+});
+
+
+// ---------------------------------------------------------
+// 11. MONTANDO A TELA
 // Sem aba no endereço, começa em "Ativos".
 // ---------------------------------------------------------
 const tabFromUrl = new URLSearchParams(location.search).get("aba");
 searchInput.value = new URLSearchParams(location.search).get("busca") || "";
+
+// Todo cliente das conversas (de qualquer aba) vira um contato na tela Contatos
+Object.values(conversations).flat().forEach(contactOf);
 
 renderCounts();
 selectTab(Object.hasOwn(TABS, tabFromUrl || "") ? tabFromUrl : "active");

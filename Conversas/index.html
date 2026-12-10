@@ -6,7 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Conversas · LinkOn Chatbot</title>
   <!-- Layout comum a todas as telas (cores, menu, topo) + estilos só desta tela -->
+  <!-- Aplica o modo escuro antes de a tela aparecer (evita piscar branco) -->
+  <script src="../Compartilhado/tema-inicial.js"></script>
   <link rel="stylesheet" href="../Compartilhado/layout.css">
+  <link rel="stylesheet" href="../Compartilhado/perfil-contato.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -41,10 +44,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg>
         <span class="nav-label">Chatbots</span> <small>Em breve</small>
       </span>
-      <span class="nav-item disabled" title="Contatos (em breve)">
+      <a href="../Contatos/index.html" class="nav-item" title="Contatos">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
-        <span class="nav-label">Contatos</span> <small>Em breve</small>
-      </span>
+        <span class="nav-label">Contatos</span>
+      </a>
     </nav>
 
     <!-- Botão que recolhe o menu (fica só com os ícones) ou expande de novo.
@@ -129,7 +132,8 @@
        quando uma conversa é aberta (no celular, troca a lista pela conversa). -->
   <main class="content chat-page" id="chat-page">
 
-    <div class="chat-layout">
+    <!-- A classe "profile-open" é posta pelo script.js quando o perfil do contato está aberto -->
+    <div class="chat-layout" id="chat-layout">
 
     <!-- ===== LATERAL ESQUERDA: ABAS E LISTA DE CONVERSAS ===== -->
     <section class="conversations">
@@ -198,11 +202,15 @@
           <button type="button" class="chat-back" id="chat-back" aria-label="Voltar para a lista de conversas">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
           </button>
-          <span class="conversation-avatar" id="chat-avatar"></span>
-          <div class="chat-title">
-            <strong id="chat-name"></strong>
-            <span id="chat-status"></span>
-          </div>
+          <!-- Bolinha + nome do contato: clicar abre o perfil dele, à direita
+               (ver script.js, seção 10). Em grupos fica desligado. -->
+          <button type="button" class="chat-contact" id="chat-contact" aria-controls="contact-panel" aria-expanded="false">
+            <span class="conversation-avatar" id="chat-avatar"></span>
+            <span class="chat-title">
+              <strong id="chat-name"></strong>
+              <span id="chat-status"></span>
+            </span>
+          </button>
 
           <!-- Botão "Encerrar atendimento", na outra ponta do cabeçalho.
                Aparece em todas as conversas, menos nas já fechadas. Pede confirmação e passa a
@@ -309,6 +317,11 @@
 
     </section>
 
+    <!-- ===== PERFIL DO CONTATO =====
+         Aberto ao clicar no nome em cima da conversa. O conteúdo é
+         montado por ../Compartilhado/perfil-contato.js -->
+    <aside class="contact-panel" id="contact-panel" aria-label="Perfil do contato" hidden></aside>
+
     </div>
   </main>
 
@@ -316,8 +329,15 @@
 
   <script src="../Compartilhado/auto-refresh.js"></script>
   <script src="../Compartilhado/layout.js"></script>
-  <!-- Conversas de exemplo (fake), só para ver a tela funcionando.
-       Para tirar: apague esta linha e o arquivo dados-exemplo.js -->
+  <!-- Etiquetas, contatos (perfis) e o painel de perfil, usados também pela tela Contatos -->
+  <script src="../Compartilhado/etiquetas.js"></script>
+  <script src="../Compartilhado/contatos.js"></script>
+  <script src="../Compartilhado/perfil-contato.js"></script>
+  <!-- Contatos e conversas de exemplo (fake), só para ver a tela funcionando.
+       Para tirar: apague estas três linhas e os arquivos contatos-exemplo.js,
+       etiquetas-exemplo.js e dados-exemplo.js -->
+  <script src="../Compartilhado/contatos-exemplo.js"></script>
+  <script src="../Compartilhado/etiquetas-exemplo.js"></script>
   <script src="dados-exemplo.js"></script>
   <!-- Lista completa de emojis usada pelo painel de emojis -->
   <script src="emojis-dados.js"></script>

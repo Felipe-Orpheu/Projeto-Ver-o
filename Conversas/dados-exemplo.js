@@ -13,6 +13,7 @@ window.exampleConversations = {
   active: [
     {
       name: "Cliente Exemplo 1",
+      phone: "(11) 90000-0001",
       lastMessage: "Perfeito, muito obrigada!",
       time: "10:42",
       unread: 0,
@@ -27,6 +28,7 @@ window.exampleConversations = {
     },
     {
       name: "Cliente Exemplo 2",
+      phone: "(21) 90000-0002",
       lastMessage: "Vocês têm esse modelo na cor preta?",
       time: "10:15",
       unread: 2,
@@ -41,6 +43,7 @@ window.exampleConversations = {
   pending: [
     {
       name: "Cliente Exemplo 3",
+      phone: "(31) 90000-0003",
       lastMessage: "Gostaria de falar sobre uma troca",
       time: "09:58",
       unread: 1,
@@ -69,6 +72,7 @@ window.exampleConversations = {
   closed: [
     {
       name: "Cliente Exemplo 4",
+      phone: "(41) 90000-0004",
       lastMessage: "Atendimento encerrado. Obrigado!",
       time: "Ontem",
       unread: 0,
@@ -96,7 +100,7 @@ function exampleTimeNow() {
 }
 
 setTimeout(() => {
-  receiveMessage("pending", "Cliente Novo (exemplo)", {
+  receiveMessage("pending", { name: "Cliente Novo (exemplo)", phone: "(51) 90000-0005" }, {
     from: "contact",
     text: "Olá! Vi o anúncio de vocês e queria saber os preços, por favor.",
     time: exampleTimeNow(),
@@ -104,7 +108,7 @@ setTimeout(() => {
 }, 5000);
 
 setTimeout(() => {
-  receiveMessage("pending", "Cliente Novo (exemplo)", {
+  receiveMessage("pending", { name: "Cliente Novo (exemplo)", phone: "(51) 90000-0005" }, {
     from: "contact",
     text: "Vocês entregam no meu bairro?",
     time: exampleTimeNow(),

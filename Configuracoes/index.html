@@ -6,6 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Configurações · LinkOn Chatbot</title>
   <!-- Layout comum a todas as telas (cores, menu, topo) + estilos só desta tela -->
+  <!-- Aplica o modo escuro antes de a tela aparecer (evita piscar branco) -->
+  <script src="../Compartilhado/tema-inicial.js"></script>
   <link rel="stylesheet" href="../Compartilhado/layout.css">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -41,10 +43,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg>
         <span class="nav-label">Chatbots</span> <small>Em breve</small>
       </span>
-      <span class="nav-item disabled" title="Contatos (em breve)">
+      <a href="../Contatos/index.html" class="nav-item" title="Contatos">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
-        <span class="nav-label">Contatos</span> <small>Em breve</small>
-      </span>
+        <span class="nav-label">Contatos</span>
+      </a>
     </nav>
 
     <!-- Botão que recolhe o menu (fica só com os ícones) ou expande de novo.
@@ -140,6 +142,22 @@
         <span class="settings-button-text">Usuários</span>
         <svg class="settings-button-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
       </button>
+      <button type="button" class="settings-button" data-open="departamentos">
+        <span class="settings-button-icon">
+          <!-- Ícone: prédio -->
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5l8-2v18M12 8h8v13M2 21h20M7.5 8h1M7.5 12h1M7.5 16h1M15.5 12h1M15.5 16h1"/></svg>
+        </span>
+        <span class="settings-button-text">Departamentos</span>
+        <svg class="settings-button-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <button type="button" class="settings-button" data-open="etiquetas">
+        <span class="settings-button-icon">
+          <!-- Ícone: etiqueta -->
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>
+        </span>
+        <span class="settings-button-text">Etiquetas</span>
+        <svg class="settings-button-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
     </section>
 
     <!-- ===== ABA: USUÁRIOS =====
@@ -174,6 +192,79 @@
       <p class="empty" id="users-empty" hidden>Nenhum usuário encontrado.</p>
       </div>
     </section>
+
+    <!-- ===== ABA: DEPARTAMENTOS =====
+         Lista dos departamentos, para depois vincular aos usuários.
+         "Novo departamento" e "Editar" abrem a janela do departamento.
+         A lista é montada pelo script.js. -->
+    <section class="tab-panel" data-tab="departamentos" id="panel-departamentos" aria-labelledby="panel-departamentos-title" hidden>
+      <!-- Volta para o início das configurações -->
+      <button type="button" class="back-button" data-open="">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        Configurações
+      </button>
+      <div class="panel-card">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title" id="panel-departamentos-title">Departamentos</h2>
+          <p class="panel-subtitle">Setores da empresa, para vincular aos usuários.</p>
+        </div>
+        <div class="panel-tools">
+          <input type="search" class="search" id="department-search" placeholder="Pesquisar departamento" aria-label="Pesquisar departamento">
+          <button type="button" class="btn-primary" id="department-new">Novo departamento</button>
+        </div>
+      </div>
+
+      <table class="users-table">
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Descrição</th>
+            <th><span class="visually-hidden">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody id="departments-list"></tbody>
+      </table>
+      <p class="empty" id="departments-empty" hidden>Nenhum departamento encontrado.</p>
+      </div>
+    </section>
+
+    <!-- ===== ABA: ETIQUETAS =====
+         As etiquetas criadas aqui aparecem no perfil de cada contato
+         (Conversas e Contatos), para marcar as do cliente.
+         A lista é montada pelo script.js; os dados ficam em
+         ../Compartilhado/etiquetas.js. -->
+    <section class="tab-panel" data-tab="etiquetas" id="panel-etiquetas" aria-labelledby="panel-etiquetas-title" hidden>
+      <!-- Volta para o início das configurações -->
+      <button type="button" class="back-button" data-open="">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        Configurações
+      </button>
+      <div class="panel-card">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title" id="panel-etiquetas-title">Etiquetas</h2>
+          <p class="panel-subtitle">Etiquetas para marcar os contatos no perfil do cliente.</p>
+        </div>
+        <div class="panel-tools">
+          <input type="search" class="search" id="tag-search" placeholder="Pesquisar etiqueta" aria-label="Pesquisar etiqueta">
+          <button type="button" class="btn-primary" id="tag-new">Nova etiqueta</button>
+        </div>
+      </div>
+
+      <table class="users-table">
+        <thead>
+          <tr>
+            <th>Etiqueta</th>
+            <th>Cor</th>
+            <th><span class="visually-hidden">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody id="tags-list"></tbody>
+      </table>
+      <p class="empty" id="tags-empty" hidden>Nenhuma etiqueta encontrada.</p>
+      </div>
+    </section>
   </main>
 
   </div>
@@ -181,10 +272,14 @@
   <!-- ===== JANELA DE EDIÇÃO DO USUÁRIO =====
        Aberta pelo botão "Editar" da lista (ver script.js).
        Duas abas: "Dados" (nome, e-mail e telefone) e "Senha". -->
-  <dialog class="modal" id="user-modal" aria-labelledby="modal-title">
+  <dialog class="modal" id="user-modal" aria-labelledby="modal-title modal-subtitle">
     <form id="user-form" novalidate>
       <header class="modal-header">
-        <h2 id="modal-title">Editar usuário</h2>
+        <!-- "Editar" em destaque e, embaixo, o nome do usuário (posto pelo script.js) -->
+        <div class="modal-heading">
+          <h2 id="modal-title">Editar</h2>
+          <p class="modal-subtitle" id="modal-subtitle"></p>
+        </div>
         <button type="button" class="modal-close" id="modal-close" aria-label="Fechar">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
@@ -212,6 +307,12 @@
             <label for="user-phone">Telefone <span class="optional">(opcional)</span></label>
             <input id="user-phone" type="tel" inputmode="tel" placeholder="(11) 91234-5678" autocomplete="off">
             <small class="error" id="user-phone-error"></small>
+          </div>
+          <!-- As opções são montadas pelo script.js, a partir da aba Departamentos -->
+          <div class="field">
+            <label for="user-department">Departamento <span class="optional">(opcional)</span></label>
+            <select id="user-department"></select>
+            <small class="error" id="user-department-error"></small>
           </div>
         </div>
 
@@ -250,15 +351,116 @@
     </form>
   </dialog>
 
+  <!-- ===== JANELA DO DEPARTAMENTO =====
+       Aberta por "Novo departamento" (criar) ou por "Editar" (ver script.js).
+       Ao editar, aparece também o botão "Excluir", com confirmação. -->
+  <dialog class="modal" id="department-modal" aria-labelledby="department-modal-title department-modal-subtitle">
+    <form id="department-form" novalidate>
+      <header class="modal-header">
+        <!-- "Editar" em destaque e, embaixo, o nome do departamento.
+             Ao criar, só "Novo departamento" (sem subtítulo). -->
+        <div class="modal-heading">
+          <h2 id="department-modal-title">Novo departamento</h2>
+          <p class="modal-subtitle" id="department-modal-subtitle" hidden></p>
+        </div>
+        <button type="button" class="modal-close" id="department-modal-close" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="modal-body">
+        <div class="field">
+          <label for="department-name">Nome</label>
+          <input id="department-name" type="text" autocomplete="off" maxlength="60">
+          <small class="error" id="department-name-error"></small>
+        </div>
+        <div class="field">
+          <label for="department-description">Descrição <span class="optional">(opcional)</span></label>
+          <input id="department-description" type="text" autocomplete="off" maxlength="120">
+          <small class="error" id="department-description-error"></small>
+        </div>
+      </div>
+
+      <!-- Pergunta de confirmação, só aparece ao clicar em "Excluir" -->
+      <div class="confirm-box" id="department-confirm-box" role="alert" hidden>
+        <p>Excluir o departamento <strong id="department-confirm-name"></strong>?</p>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="department-confirm-no">Voltar</button>
+          <button type="button" class="btn-danger" id="department-confirm-yes">Sim, excluir</button>
+        </div>
+      </div>
+
+      <footer class="modal-actions" id="department-modal-actions">
+        <button type="button" class="btn-danger-outline" id="department-delete">Excluir</button>
+        <button type="button" class="btn-secondary" id="department-modal-cancel">Cancelar</button>
+        <button type="submit" class="btn-primary">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- ===== JANELA DA ETIQUETA =====
+       Aberta por "Nova etiqueta" (criar) ou por "Editar" (ver script.js).
+       Ao editar, aparece também o botão "Excluir", com confirmação. -->
+  <dialog class="modal" id="tag-modal" aria-labelledby="tag-modal-title tag-modal-subtitle">
+    <form id="tag-form" novalidate>
+      <header class="modal-header">
+        <div class="modal-heading">
+          <h2 id="tag-modal-title">Nova etiqueta</h2>
+          <p class="modal-subtitle" id="tag-modal-subtitle" hidden></p>
+        </div>
+        <button type="button" class="modal-close" id="tag-modal-close" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="modal-body">
+        <div class="field">
+          <label for="tag-name">Nome</label>
+          <input id="tag-name" type="text" autocomplete="off" maxlength="30">
+          <small class="error" id="tag-name-error"></small>
+        </div>
+        <fieldset class="field color-field">
+          <legend>Cor</legend>
+          <div class="color-options" id="tag-colors"></div>
+        </fieldset>
+        <!-- Como a etiqueta vai aparecer -->
+        <div class="tag-preview">
+          <span class="tag-preview-label">Prévia:</span>
+          <span class="tag-chip" id="tag-preview">Etiqueta</span>
+        </div>
+      </div>
+
+      <!-- Pergunta de confirmação, só aparece ao clicar em "Excluir" -->
+      <div class="confirm-box" id="tag-confirm-box" role="alert" hidden>
+        <p>Excluir a etiqueta <strong id="tag-confirm-name"></strong>? Ela sai de todos os contatos.</p>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="tag-confirm-no">Voltar</button>
+          <button type="button" class="btn-danger" id="tag-confirm-yes">Sim, excluir</button>
+        </div>
+      </div>
+
+      <footer class="modal-actions" id="tag-modal-actions">
+        <button type="button" class="btn-danger-outline" id="tag-delete">Excluir</button>
+        <button type="button" class="btn-secondary" id="tag-modal-cancel">Cancelar</button>
+        <button type="submit" class="btn-primary">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+
   <!-- Aviso rápido no canto da tela ("Usuário atualizado") -->
   <div class="toast" id="toast" role="status" hidden></div>
 
   <!-- Esta tela NÃO usa o auto-refresh.js: ele recarrega a página ao
        trocar de aba, e o que estivesse digitado nos campos seria perdido. -->
   <script src="../Compartilhado/layout.js"></script>
-  <!-- Usuários de exemplo (fake), só para ver a tela funcionando.
+  <!-- Usuários e departamentos de exemplo (fake), só para ver a tela funcionando.
        Para tirar: apague esta linha e o arquivo dados-exemplo.js -->
   <script src="dados-exemplo.js"></script>
+  <!-- Etiquetas de exemplo (fake). Para tirar: apague esta linha e o
+       arquivo ../Compartilhado/etiquetas-exemplo.js -->
+  <script src="../Compartilhado/etiquetas-exemplo.js"></script>
+  <!-- Etiquetas (as mesmas do perfil dos contatos) -->
+  <script src="../Compartilhado/etiquetas.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

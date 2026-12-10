@@ -1,0 +1,371 @@
+/* =========================================================
+   CONTATOS — estilos só desta tela.
+   Cores, menu, topo e títulos ficam em ../Compartilhado/layout.css
+   O perfil do contato fica em ../Compartilhado/perfil-contato.css
+   ========================================================= */
+
+/* A tela usa a altura toda: a lista e o perfil rolam por dentro */
+.contacts-page {
+  max-width: none;
+  height: calc(100vh - 60px);
+  display: flex;
+  flex-direction: column;
+  padding: 8px 24px 24px;
+}
+
+/* A lista ocupa a tela toda (o perfil abre numa janela por cima) */
+.contacts-layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+/* Janela do perfil: no meio da tela, com o fundo escurecido e desfocado */
+.contact-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 0;
+  color: var(--texto);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+}
+
+/* Fechada: some (o .contact-panel usa display: flex) */
+.contact-dialog:not([open]) {
+  display: none;
+}
+
+.contact-dialog::backdrop {
+  background: rgba(15, 17, 21, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.contact-dialog[open] {
+  animation: contact-dialog-in 0.16s ease-out;
+}
+
+@keyframes contact-dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-dialog[open] {
+    animation: none;
+  }
+}
+
+
+/* =========================================================
+   1. CARTÃO DA LISTA
+   ========================================================= */
+.panel-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--branco);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* Título à esquerda; busca e "Novo contato" à direita */
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 15px;
+}
+
+.panel-title .count {
+  color: var(--texto-claro);
+  font-weight: 500;
+}
+
+.panel-subtitle {
+  margin: 2px 0 0;
+  color: var(--texto-claro);
+  font-size: 12.5px;
+}
+
+.panel-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search {
+  width: 240px;
+  height: 32px;
+  padding: 0 10px;
+  background: var(--fundo);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.search:focus {
+  border-color: var(--verde);
+}
+
+.btn-primary {
+  height: 32px;
+  padding: 0 14px;
+  background: var(--verde);
+  color: #ffffff;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+:root[data-theme="dark"] .btn-primary {
+  color: #0f1115;
+}
+
+.btn-primary:hover {
+  filter: brightness(0.95);
+}
+
+.btn-primary:focus-visible {
+  outline: 2px solid var(--verde);
+  outline-offset: 2px;
+}
+
+
+/* =========================================================
+   2. TABELA DE CONTATOS
+   ========================================================= */
+/* Só a tabela rola; o título e a busca ficam parados */
+.table-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.contacts-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.contacts-table th {
+  position: sticky; /* o cabeçalho fica parado ao rolar */
+  top: 0;
+  z-index: 1;
+  padding: 8px 16px;
+  background: var(--fundo);
+  color: var(--texto-claro);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.contacts-table td {
+  padding: 8px 16px;
+  border-top: 1px solid var(--borda);
+  vertical-align: middle;
+}
+
+.contacts-table tbody tr {
+  cursor: pointer;
+}
+
+.contacts-table tbody tr:hover {
+  background: var(--fundo);
+}
+
+.contacts-table tbody tr:focus-visible {
+  outline: 2px solid var(--verde);
+  outline-offset: -2px;
+}
+
+/* Contato com o perfil aberto */
+.contacts-table tbody tr.selected {
+  background: var(--verde-claro);
+}
+
+.contacts-table tbody tr.selected .initial {
+  background: var(--branco);
+}
+
+/* Bolinha com a inicial, nome e etiquetas */
+.contact-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.contact-name-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.contact-name-text strong {
+  font-weight: 600;
+}
+
+.initial {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  background: var(--verde-claro);
+  color: var(--verde);
+  border-radius: 50%;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.contact-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* Etiquetas na lista: um pouco menores (cor em .tag-chip, no layout.css) */
+.contact-tag {
+  padding: 0 7px;
+  font-size: 11px;
+}
+
+.muted {
+  color: var(--texto-claro);
+}
+
+/* Texto só para leitores de tela (não aparece) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Coluna do botão "Editar": só do tamanho do botão */
+.contacts-table .actions-cell {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Botão "Editar": escondido, aparece ao passar o mouse na linha,
+   ao chegar nele com a tecla Tab ou com o perfil do contato aberto */
+.row-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  background: var(--branco);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.contacts-table tbody tr:hover .row-edit,
+.contacts-table tbody tr.selected .row-edit,
+.row-edit:focus-visible {
+  opacity: 1;
+}
+
+.row-edit:hover {
+  border-color: var(--verde);
+  color: var(--verde);
+}
+
+.row-edit:focus-visible {
+  outline: 2px solid var(--verde);
+  outline-offset: 2px;
+}
+
+.row-edit svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Celular/tablet (sem mouse): não dá para "passar por cima", então fica sempre à mostra */
+@media (hover: none) {
+  .row-edit {
+    opacity: 1;
+  }
+}
+
+.empty {
+  margin: 0;
+  padding: 24px 16px;
+  color: var(--texto-claro);
+  font-size: 13px;
+  text-align: center;
+}
+
+.empty[hidden] {
+  display: none;
+}
+
+
+/* =========================================================
+   3. TELAS MENORES
+   ========================================================= */
+/* Tablet: esconde a origem */
+@media (max-width: 1000px) {
+  .col-origin {
+    display: none;
+  }
+}
+
+/* Celular */
+@media (max-width: 760px) {
+  .contacts-page {
+    height: calc(100dvh - 60px);
+    padding: 4px 12px 12px;
+  }
+
+  .panel-header,
+  .panel-tools {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search {
+    width: 100%;
+  }
+
+  .col-origin {
+    display: none;
+  }
+
+  .contacts-table td,
+  .contacts-table th {
+    padding: 8px 12px;
+  }
+}

@@ -6,6 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dashboard atendimento · LinkOn Chatbot</title>
   <!-- Layout comum a todas as telas (cores, menu, topo) + estilos só desta tela -->
+  <!-- Aplica o modo escuro antes de a tela aparecer (evita piscar branco) -->
+  <script src="../Compartilhado/tema-inicial.js"></script>
   <link rel="stylesheet" href="../Compartilhado/layout.css">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -40,10 +42,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg>
         <span class="nav-label">Chatbots</span> <small>Em breve</small>
       </span>
-      <span class="nav-item disabled" title="Contatos (em breve)">
+      <a href="../Contatos/index.html" class="nav-item" title="Contatos">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
-        <span class="nav-label">Contatos</span> <small>Em breve</small>
-      </span>
+        <span class="nav-label">Contatos</span>
+      </a>
     </nav>
 
     <!-- Botão que recolhe o menu (fica só com os ícones) ou expande de novo.
