@@ -166,6 +166,14 @@
         <span class="settings-button-text">Motivos de encerramento</span>
         <svg class="settings-button-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
       </button>
+      <button type="button" class="settings-button" data-open="canais">
+        <span class="settings-button-icon">
+          <!-- Ícone: três pontos ligados (redes conectadas) -->
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+        </span>
+        <span class="settings-button-text">Canais</span>
+        <svg class="settings-button-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
     </section>
 
     <!-- ===== ABA: USUÁRIOS =====
@@ -306,6 +314,33 @@
         <tbody id="reasons-list"></tbody>
       </table>
       <p class="empty" id="reasons-empty" hidden>Nenhum motivo encontrado.</p>
+      </div>
+    </section>
+
+    <!-- ===== ABA: CANAIS =====
+         Lista os canais já conectados (WhatsApp, Instagram, Facebook,
+         Telegram). "Adicionar um Novo Canal" abre a janela com as redes
+         sociais para escolher; "Editar"/"Ver" abrem a janela do canal.
+         A lista é montada pelo script.js. -->
+    <section class="tab-panel" data-tab="canais" id="panel-canais" aria-labelledby="panel-canais-title" hidden>
+      <!-- Volta para o início das configurações -->
+      <button type="button" class="back-button" data-open="">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        Configurações
+      </button>
+      <div class="panel-card">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title" id="panel-canais-title">Canais</h2>
+          <p class="panel-subtitle">Redes sociais vinculadas ao atendimento.</p>
+        </div>
+        <div class="panel-tools">
+          <button type="button" class="btn-primary" id="channel-new">Adicionar um Novo Canal</button>
+        </div>
+      </div>
+
+      <ul class="channels-list" id="channels-list"></ul>
+      <p class="empty" id="channels-empty" hidden>Nenhum canal conectado. Clique em "Adicionar um Novo Canal" para começar.</p>
       </div>
     </section>
   </main>
@@ -530,6 +565,95 @@
     </form>
   </dialog>
 
+  <!-- ===== JANELA "ADICIONAR UM NOVO CANAL" =====
+       Aberta pelo botão "Adicionar um Novo Canal" na aba Canais.
+       Mostra as redes sociais; escolher uma abre a janela do canal.
+       As opções são montadas pelo script.js. -->
+  <dialog class="modal" id="channel-picker" aria-labelledby="channel-picker-title channel-picker-subtitle">
+    <header class="modal-header">
+      <div class="modal-heading">
+        <h2 id="channel-picker-title">Adicionar um Novo Canal</h2>
+        <p class="modal-subtitle" id="channel-picker-subtitle">Escolha a rede social que deseja conectar.</p>
+      </div>
+      <button type="button" class="modal-close" id="channel-picker-close" aria-label="Fechar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+    <div class="modal-body">
+      <ul class="channel-options" id="channel-options"></ul>
+    </div>
+  </dialog>
+
+  <!-- ===== JANELA DO CANAL =====
+       Aberta ao escolher uma rede em "Adicionar um Novo Canal", ou por
+       "Editar"/"Ver" na lista de canais conectados (ver script.js).
+       O campo muda conforme a rede (número, @usuário, página ou bot).
+       Com o canal já conectado, aparece também "Desconectar", com confirmação. -->
+  <dialog class="modal" id="channel-modal" aria-labelledby="channel-modal-title channel-modal-subtitle">
+    <form id="channel-form" novalidate>
+      <header class="modal-header">
+        <div class="modal-heading">
+          <h2 id="channel-modal-title">Conectar</h2>
+          <p class="modal-subtitle" id="channel-modal-subtitle"></p>
+        </div>
+        <button type="button" class="modal-close" id="channel-modal-close" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="modal-body">
+        <!-- Instagram, Facebook e Telegram: campo com a conta -->
+        <div class="field" id="channel-account-field">
+          <label for="channel-account" id="channel-account-label">Conta</label>
+          <input id="channel-account" type="text" autocomplete="off" maxlength="100">
+          <small class="error" id="channel-account-error"></small>
+        </div>
+
+        <!-- WhatsApp (ainda não conectado): QR Code para ler com o celular.
+             O desenho do QR Code é feito pelo script.js -->
+        <div class="qr-connect" id="channel-qr-connect" hidden>
+          <div class="qr-code-box">
+            <div class="qr-code" id="channel-qr" role="img" aria-label="QR Code para conectar o WhatsApp"></div>
+            <!-- Cobre o QR Code quando ele vence -->
+            <div class="qr-expired" id="channel-qr-expired" hidden>
+              <p>O QR Code venceu.</p>
+              <button type="button" class="btn-small" id="channel-qr-refresh">Gerar novo QR Code</button>
+            </div>
+          </div>
+          <ol class="qr-steps">
+            <li>Abra o <strong>WhatsApp</strong> no celular.</li>
+            <li>Toque em <strong>Mais opções</strong> (⋮) ou em <strong>Configurações</strong> e depois em <strong>Aparelhos conectados</strong>.</li>
+            <li>Toque em <strong>Conectar um aparelho</strong> e aponte a câmera para este QR Code.</li>
+          </ol>
+          <p class="qr-status" id="channel-qr-status" aria-live="polite"></p>
+          <!-- Só enquanto não há servidor: o QR Code acima é de exemplo -->
+          <div class="qr-example" id="channel-qr-example">
+            <p>QR Code de exemplo: ainda não há servidor ligado ao WhatsApp, então ler este código não conecta.</p>
+            <button type="button" class="btn-small" id="channel-qr-simulate">Simular leitura (teste)</button>
+          </div>
+        </div>
+
+        <!-- WhatsApp já conectado: só mostra o número -->
+        <p class="qr-connected" id="channel-qr-connected" hidden></p>
+      </div>
+
+      <!-- Pergunta de confirmação, só aparece ao clicar em "Desconectar" -->
+      <div class="confirm-box" id="channel-confirm-box" role="alert" hidden>
+        <p>Desconectar <strong id="channel-confirm-name"></strong>? As mensagens desta rede param de chegar em Conversas.</p>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="channel-confirm-no">Voltar</button>
+          <button type="button" class="btn-danger" id="channel-confirm-yes">Sim, desconectar</button>
+        </div>
+      </div>
+
+      <footer class="modal-actions" id="channel-modal-actions">
+        <button type="button" class="btn-danger-outline" id="channel-disconnect">Desconectar</button>
+        <button type="button" class="btn-secondary" id="channel-modal-cancel">Cancelar</button>
+        <button type="submit" class="btn-primary" id="channel-save">Conectar</button>
+      </footer>
+    </form>
+  </dialog>
+
   <!-- Aviso rápido no canto da tela ("Usuário atualizado") -->
   <div class="toast" id="toast" role="status" hidden></div>
 
@@ -547,6 +671,9 @@
   <script src="../../Compartilhado/Scripts/etiquetas.js"></script>
   <!-- Motivos de encerramento (os mesmos da tela Conversas) -->
   <script src="../../Compartilhado/Scripts/motivos.js"></script>
+  <!-- Desenha o QR Code do WhatsApp (aba Canais). Biblioteca pronta,
+       "QR Code Generator" de Kazuhiko Arase, licença MIT -->
+  <script src="../../Compartilhado/Bibliotecas/qrcode.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

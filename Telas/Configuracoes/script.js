@@ -1,7 +1,7 @@
 // =========================================================
 // CONFIGURAÇÕES — LinkOn Chatbot
 // Início com um botão para cada assunto (Usuários, Departamentos,
-// Etiquetas e Motivos de encerramento).
+// Etiquetas, Motivos de encerramento e Canais).
 // Na aba Usuários: lista, busca e janela para editar nome,
 // e-mail, telefone e senha (com confirmação).
 // Na aba Departamentos: lista, busca e janela para criar,
@@ -890,10 +890,369 @@ document.getElementById("reason-confirm-yes").addEventListener("click", () => {
 
 
 // ---------------------------------------------------------
-// 10. MONTANDO A TELA
+// 10. CANAIS
+// As quatro redes sociais do atendimento. Cada uma está conectada
+// (com a conta guardada) ou não. A aba lista só as conectadas; as
+// outras são escolhidas em "Adicionar um Novo Canal". Enquanto não há servidor, a conta
+// fica guardada no navegador (localStorage, chave "canais"), no
+// formato { whatsapp: "+55 11 91234-5678", instagram: "@loja", ... }.
+// Para acrescentar uma rede: acrescente um item em CHANNELS.
+// ---------------------------------------------------------
+const CHANNELS_KEY = "canais";
+
+// Cada rede: nome, cor, ícone (desenho SVG), o que pedir na janela e
+// como conferir o que foi digitado (devolve o erro, ou "" se estiver certo)
+const CHANNELS = [
+  {
+    id: "whatsapp",
+    name: "WhatsApp",
+    color: "#25d366",
+    icon: '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.8z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z"/>',
+    // Conecta lendo um QR Code com o celular (ver "QR Code do WhatsApp", abaixo)
+    usesQrCode: true,
+  },
+  {
+    id: "instagram",
+    name: "Instagram",
+    color: "#e1306c",
+    icon: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/>',
+    label: "Usuário do Instagram",
+    placeholder: "@sualoja",
+    validate(value) {
+      if (value === "") return "Informe o usuário.";
+      if (!/^@?[a-z0-9._]{1,30}$/i.test(value)) return "Use só letras, números, ponto e _ (até 30).";
+      return "";
+    },
+    format: (value) => "@" + value.replace(/^@/, ""),
+  },
+  {
+    id: "facebook",
+    name: "Facebook",
+    color: "#1877f2",
+    icon: '<path d="M14 21v-8h3l.5-3.5H14V7.5c0-1 .5-1.5 1.5-1.5H17.5V3H15c-3 0-4.5 1.8-4.5 4.5v2H8V13h2.5v8"/>',
+    label: "Página do Facebook",
+    placeholder: "facebook.com/sualoja",
+    validate(value) {
+      if (value === "") return "Informe a página.";
+      if (!/^((https?:\/\/)?(www\.)?(facebook|fb)\.com\/)?[a-z0-9.\-]{2,80}\/?$/i.test(value)) {
+        return "Digite o endereço da página. Ex.: facebook.com/sualoja";
+      }
+      return "";
+    },
+    // Guarda sempre como "facebook.com/pagina"
+    format: (value) => "facebook.com/" + value.replace(/^(https?:\/\/)?(www\.)?(facebook|fb)\.com\//i, "").replace(/\/$/, ""),
+  },
+  {
+    id: "telegram",
+    name: "Telegram",
+    color: "#229ed9",
+    icon: '<path d="M21 4L3 11l6 2.5M21 4l-3 16-9-6.5M21 4L9 13.5V19l3-3.5"/>',
+    label: "Usuário do bot do Telegram",
+    placeholder: "@sualoja_bot",
+    validate(value) {
+      if (value === "") return "Informe o usuário do bot.";
+      if (!/^@?[a-z][a-z0-9_]{1,29}bot$/i.test(value)) return "O usuário do bot termina com \"bot\". Ex.: @sualoja_bot";
+      return "";
+    },
+    format: (value) => "@" + value.replace(/^@/, ""),
+  },
+];
+
+const channelById = (id) => CHANNELS.find((channel) => channel.id === id);
+
+// Contas conectadas: { whatsapp: "...", ... }; rede sem conta = não conectada
+let connectedChannels = store.getJSON(CHANNELS_KEY) || {};
+const saveChannels = () => store.setJSON(CHANNELS_KEY, connectedChannels);
+
+// Ícone da rede, na cor dela
+function channelIcon(channel) {
+  const icon = document.createElement("span");
+  icon.className = "channel-icon";
+  icon.style.setProperty("--channel-color", channel.color);
+  icon.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${channel.icon}</svg>`;
+  return icon;
+}
+
+// --- Lista dos canais (só os conectados) ---
+const channelsList  = document.getElementById("channels-list");
+const channelsEmpty = document.getElementById("channels-empty");
+
+function renderChannels() {
+  const connected = CHANNELS.filter((channel) => connectedChannels[channel.id]);
+  channelsEmpty.hidden = connected.length > 0;
+
+  channelsList.replaceChildren(...connected.map((channel) => {
+    const item = document.createElement("li");
+    item.className = "channel";
+
+    // Nome e, embaixo, a conta conectada
+    const info = document.createElement("div");
+    info.className = "channel-info";
+    const name = document.createElement("strong");
+    name.textContent = channel.name;
+    const status = document.createElement("span");
+    status.className = "channel-status connected";
+    status.textContent = `Conectado · ${connectedChannels[channel.id]}`;
+    info.append(name, status);
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn-small";
+    // WhatsApp conectado não tem o que editar: o botão só mostra o número
+    button.textContent = channel.usesQrCode ? "Ver" : "Editar";
+    button.setAttribute("aria-label", `${button.textContent} ${channel.name}`);
+    button.addEventListener("click", () => openChannelModal(channel.id));
+
+    item.append(channelIcon(channel), info, button);
+    return item;
+  }));
+}
+
+// --- Janela "Adicionar um Novo Canal" (escolha da rede social) ---
+const channelPicker  = document.getElementById("channel-picker");
+const channelOptions = document.getElementById("channel-options");
+
+function openChannelPicker() {
+  channelOptions.replaceChildren(...CHANNELS.map((channel) => {
+    const isConnected = Boolean(connectedChannels[channel.id]);
+
+    // Bloquinho: ícone grande em cima e, embaixo, o botão com o nome da rede
+    const item = document.createElement("li");
+    item.className = "channel-option" + (isConnected ? " connected" : "");
+    item.style.setProperty("--channel-color", channel.color);
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "channel-option-button";
+    button.textContent = channel.name;
+    // Cada rede tem uma conta só: a já conectada aparece, mas não dá para escolher
+    button.disabled = isConnected;
+    button.setAttribute("aria-label", isConnected ? `${channel.name}: já conectado` : `Conectar ${channel.name}`);
+    button.addEventListener("click", () => {
+      channelPicker.close();
+      openChannelModal(channel.id);
+    });
+
+    item.append(channelIcon(channel), button);
+
+    if (isConnected) {
+      const hint = document.createElement("span");
+      hint.className = "channel-option-hint";
+      hint.textContent = "Já conectado";
+      item.append(hint);
+    }
+    return item;
+  }));
+
+  channelPicker.showModal();
+  const first = channelOptions.querySelector("button:not(:disabled)");
+  (first || document.getElementById("channel-picker-close")).focus();
+}
+
+document.getElementById("channel-new").addEventListener("click", openChannelPicker);
+document.getElementById("channel-picker-close").addEventListener("click", () => channelPicker.close());
+channelPicker.addEventListener("click", (event) => {
+  if (event.target === channelPicker) channelPicker.close(); // clicou no fundo escuro
+});
+
+// --- Janela de conectar / editar ---
+const channelModal        = document.getElementById("channel-modal");
+const channelForm         = document.getElementById("channel-form");
+const channelAccountInput = document.getElementById("channel-account");
+const channelModalTitle   = document.getElementById("channel-modal-title");
+const channelActions      = document.getElementById("channel-modal-actions");
+const channelDisconnect   = document.getElementById("channel-disconnect");
+const channelConfirmBox   = document.getElementById("channel-confirm-box");
+
+const channelSave         = document.getElementById("channel-save");
+const channelCancel       = document.getElementById("channel-modal-cancel");
+const qrConnect           = document.getElementById("channel-qr-connect");
+const qrConnected         = document.getElementById("channel-qr-connected");
+
+// Rede aberta na janela
+let editingChannel = null;
+
+channelAccountInput.addEventListener("input", () => showFieldError(channelAccountInput, ""));
+
+function setChannelConfirmVisible(isVisible) {
+  channelConfirmBox.hidden = !isVisible;
+  channelActions.hidden = isVisible;
+  channelAccountInput.disabled = isVisible;
+}
+
+function openChannelModal(id) {
+  editingChannel = channelById(id);
+  const account = connectedChannels[id] || "";
+  const qr = Boolean(editingChannel.usesQrCode);
+
+  channelForm.reset();
+  showFieldError(channelAccountInput, "");
+  setChannelConfirmVisible(false);
+
+  channelModalTitle.textContent = account ? (qr ? "Conectado" : "Editar") : "Conectar";
+  document.getElementById("channel-modal-subtitle").textContent = editingChannel.name;
+  channelDisconnect.hidden = !account;
+
+  // WhatsApp: QR Code (não conectado) ou o número (conectado), sem campo
+  document.getElementById("channel-account-field").hidden = qr;
+  qrConnect.hidden = !(qr && !account);
+  qrConnected.hidden = !(qr && account);
+  channelSave.hidden = qr;
+  channelCancel.textContent = qr ? "Fechar" : "Cancelar";
+
+  if (!qr) {
+    document.getElementById("channel-account-label").textContent = editingChannel.label;
+    channelAccountInput.placeholder = editingChannel.placeholder;
+    channelAccountInput.value = account;
+    channelSave.textContent = account ? "Salvar" : "Conectar";
+  } else if (account) {
+    qrConnected.textContent = `Conectado ao número ${account}.`;
+  }
+
+  channelModal.showModal();
+  if (qr && !account) startWhatsAppQr();
+  if (qr) channelCancel.focus();
+  else channelAccountInput.focus();
+}
+
+function closeChannelModal() {
+  stopWhatsAppQr();
+  channelModal.close();
+  editingChannel = null;
+}
+
+document.getElementById("channel-modal-close").addEventListener("click", closeChannelModal);
+document.getElementById("channel-modal-cancel").addEventListener("click", closeChannelModal);
+channelModal.addEventListener("click", (event) => {
+  if (event.target === channelModal) closeChannelModal(); // clicou no fundo escuro
+});
+// Esc também fecha (e para a contagem do QR Code)
+channelModal.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeChannelModal();
+});
+
+// --- QR Code do WhatsApp ---
+// O celular lê o QR Code (WhatsApp → Aparelhos conectados) e a conta
+// fica conectada. O código vale por pouco tempo: depois de
+// QR_SECONDS segundos ele fica coberto, com "Gerar novo QR Code".
+// TODO (servidor): o texto do QR Code tem de vir do servidor ligado ao
+// WhatsApp (ex.: fetch("/api/whatsapp/qr")), e o servidor avisa quando
+// o celular leu o código; aí chame whatsAppConnected(número).
+// Enquanto não há servidor, o QR Code é de exemplo e o botão
+// "Simular leitura (teste)" faz o papel do celular.
+const QR_SECONDS = 60;
+const qrBox     = document.getElementById("channel-qr");
+const qrExpired = document.getElementById("channel-qr-expired");
+const qrStatus  = document.getElementById("channel-qr-status");
+let qrTimer = null;
+
+// Texto do QR Code. Hoje: um texto de exemplo, diferente a cada vez.
+async function fetchWhatsAppQrText() {
+  return `exemplo-linkon-whatsapp-${Date.now()}`;
+}
+
+function drawQrCode(text) {
+  const qr = qrcode(0, "M"); // tamanho automático, correção de erro média
+  qr.addData(text);
+  qr.make();
+  qrBox.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+}
+
+function stopWhatsAppQr() {
+  clearInterval(qrTimer);
+  qrTimer = null;
+}
+
+async function startWhatsAppQr() {
+  stopWhatsAppQr();
+  qrExpired.hidden = true;
+  qrBox.classList.remove("expired");
+  qrStatus.textContent = "Gerando QR Code…";
+  const text = await fetchWhatsAppQrText();
+  if (!channelModal.open || qrConnect.hidden) return; // janela fechou enquanto esperava
+  drawQrCode(text);
+
+  let secondsLeft = QR_SECONDS;
+  const tick = () => {
+    if (secondsLeft <= 0) {
+      stopWhatsAppQr();
+      qrBox.classList.add("expired");
+      qrExpired.hidden = false;
+      qrStatus.textContent = "";
+      return;
+    }
+    qrStatus.textContent = `Aguardando a leitura… o QR Code vence em ${secondsLeft}s.`;
+    secondsLeft -= 1;
+  };
+  tick();
+  qrTimer = setInterval(tick, 1000);
+}
+
+document.getElementById("channel-qr-refresh").addEventListener("click", startWhatsAppQr);
+
+// O celular leu o QR Code: guarda o número e mostra como conectado
+function whatsAppConnected(number) {
+  connectedChannels.whatsapp = number;
+  finishChannelChange("WhatsApp conectado.");
+}
+
+// Só para testar sem servidor: faz de conta que o celular leu o código
+document.getElementById("channel-qr-simulate").addEventListener("click", () => {
+  whatsAppConnected("+55 11 90000-0000 (exemplo)");
+});
+
+function finishChannelChange(message) {
+  const saved = saveChannels();
+  renderChannels();
+  closeChannelModal();
+  if (saved) showToast(message);
+  else showToast("Não foi possível salvar: o navegador está bloqueando o armazenamento.", "fail");
+}
+
+channelForm.addEventListener("submit", (event) => {
+  event.preventDefault(); // não recarrega a página
+  const value = channelAccountInput.value.trim();
+  const error = editingChannel.validate(value);
+  showFieldError(channelAccountInput, error);
+  if (error) {
+    channelAccountInput.focus();
+    return;
+  }
+
+  // TODO (servidor): conectar a conta de verdade (autorização da rede social).
+  const wasConnected = Boolean(connectedChannels[editingChannel.id]);
+  const { name, format } = editingChannel;
+  connectedChannels[editingChannel.id] = format ? format(value) : value;
+  finishChannelChange(wasConnected ? `${name} atualizado.` : `${name} conectado.`);
+});
+
+// --- Desconectar (com confirmação) ---
+channelDisconnect.addEventListener("click", () => {
+  document.getElementById("channel-confirm-name").textContent = editingChannel.name;
+  setChannelConfirmVisible(true);
+  document.getElementById("channel-confirm-no").focus();
+});
+
+document.getElementById("channel-confirm-no").addEventListener("click", () => {
+  setChannelConfirmVisible(false);
+  channelDisconnect.focus();
+});
+
+document.getElementById("channel-confirm-yes").addEventListener("click", () => {
+  // TODO (servidor): desconectar no servidor.
+  const { name } = editingChannel;
+  delete connectedChannels[editingChannel.id];
+  finishChannelChange(`${name} desconectado.`);
+});
+
+
+// ---------------------------------------------------------
+// 11. MONTANDO A TELA
 // ---------------------------------------------------------
 showSettingsTab(new URLSearchParams(location.search).get("aba"));
 renderUsers();
 renderDepartments();
 renderTags();
 renderReasons();
+renderChannels();

@@ -813,3 +813,267 @@
 .tag-preview-label {
   color: var(--texto-claro);
 }
+
+
+/* =========================================================
+   CANAIS (aba e janela)
+   Uma linha por rede social: ícone, nome com a situação e botão.
+   ========================================================= */
+.channels-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.channel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.channel + .channel {
+  border-top: 1px solid var(--borda);
+}
+
+/* Quadradinho com o ícone na cor da rede (a cor vem do script.js) */
+.channel-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  background: color-mix(in srgb, var(--channel-color) 14%, transparent);
+  border-radius: 9px;
+}
+
+.channel-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--channel-color);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.channel-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13.5px;
+}
+
+.channel-status {
+  overflow: hidden;
+  color: var(--texto-claro);
+  font-size: 12.5px;
+  text-overflow: ellipsis; /* conta comprida termina em "..." */
+  white-space: nowrap;
+}
+
+/* Conectado: bolinha verde antes do texto */
+.channel-status.connected::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  background: var(--verde);
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+
+/* --- Janela "Adicionar um Novo Canal": os bloquinhos das redes,
+       enfileirados na horizontal. Cada um tem o ícone grande em cima
+       e, embaixo, o botão com o nome da rede (é ele que conecta) --- */
+#channel-picker {
+  width: min(560px, calc(100vw - 32px)); /* mais larga, para caber os 4 lado a lado */
+}
+
+.channel-options {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Tela estreita (celular): 2 por linha */
+@media (max-width: 480px) {
+  .channel-options {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.channel-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 10px 14px;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  text-align: center;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+/* Ao passar o mouse, o bloquinho ganha a cor da rede
+   (a cor vem do script.js, em --channel-color) */
+.channel-option:not(.connected):hover {
+  background: color-mix(in srgb, var(--channel-color) 6%, transparent);
+  border-color: var(--channel-color);
+}
+
+/* Ícone em destaque, bem maior que o da lista */
+.channel-option .channel-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+}
+
+.channel-option .channel-icon svg {
+  width: 32px;
+  height: 32px;
+  stroke-width: 1.7;
+}
+
+/* Botão com o nome da rede, na cor dela */
+.channel-option-button {
+  width: 100%;
+  height: 32px;
+  padding: 0 6px;
+  background: var(--channel-color);
+  color: #ffffff;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.channel-option-button:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.channel-option-button:focus-visible {
+  outline: 2px solid var(--channel-color);
+  outline-offset: 2px;
+}
+
+/* Rede já conectada: bloquinho apagado, com "Já conectado", e não dá para escolher */
+.channel-option.connected {
+  opacity: 0.55;
+}
+
+.channel-option-button:disabled {
+  cursor: default;
+}
+
+.channel-option-hint {
+  margin-top: -6px;
+  color: var(--texto-claro);
+  font-size: 12px;
+}
+
+/* --- QR Code do WhatsApp --- */
+.qr-connect[hidden],
+.qr-connected[hidden],
+.field[hidden],
+.qr-expired[hidden],
+#channel-save[hidden] {
+  display: none;
+}
+
+/* Quadrado branco com o QR Code (branco também no modo escuro,
+   senão o celular não consegue ler) */
+.qr-code-box {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  margin: 0 auto 14px;
+  padding: 8px;
+  background: #ffffff;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
+.qr-code,
+.qr-code svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* QR Code vencido: fica apagado, com o aviso por cima */
+.qr-code.expired {
+  opacity: 0.12;
+  filter: blur(2px);
+}
+
+.qr-expired {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #1f2937;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.qr-expired p {
+  margin: 0;
+}
+
+.qr-steps {
+  margin: 0 0 10px;
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.qr-status {
+  margin: 0 0 10px;
+  color: var(--texto-claro);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.qr-status:empty {
+  display: none;
+}
+
+/* Aviso de que o QR Code é só de exemplo (enquanto não há servidor) */
+.qr-example {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+  padding: 8px 10px;
+  background: var(--fundo);
+  border: 1px dashed var(--borda);
+  border-radius: 8px;
+  color: var(--texto-claro);
+  font-size: 12px;
+}
+
+.qr-example p {
+  flex: 1;
+  margin: 0;
+}
+
+.qr-example .btn-small {
+  flex-shrink: 0;
+}
+
+.qr-connected {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+}
