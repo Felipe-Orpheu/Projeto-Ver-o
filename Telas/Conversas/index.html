@@ -213,21 +213,26 @@
           </button>
 
           <!-- Botão "Encerrar atendimento", na outra ponta do cabeçalho.
-               Aparece em todas as conversas, menos nas já fechadas. Pede confirmação e passa a
-               conversa para a aba Fechados (ver script.js). -->
+               Aparece em todas as conversas, menos nas já fechadas. Pede o motivo do
+               encerramento e passa a conversa para a aba Fechados (ver script.js). -->
           <div class="close-chat" id="close-chat" hidden>
             <button type="button" class="close-chat-button" id="close-chat-button" title="Encerrar atendimento" aria-haspopup="dialog" aria-expanded="false" aria-controls="close-chat-confirm">
               <!-- Ícone: visto dentro de um círculo -->
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></svg>
               Encerrar atendimento
             </button>
-            <!-- Caixinha de confirmação, abaixo do botão -->
-            <div class="close-chat-confirm" id="close-chat-confirm" role="dialog" aria-label="Confirmar encerramento" hidden>
-              <p>Encerrar este atendimento? A conversa vai para a aba <strong>Fechados</strong>.</p>
-              <div class="close-chat-actions">
-                <button type="button" class="close-chat-cancel" id="close-chat-cancel">Cancelar</button>
-                <button type="button" class="close-chat-ok" id="close-chat-ok">Encerrar</button>
-              </div>
+            <!-- Caixinha com o motivo do encerramento, abaixo do botão.
+                 A lista de motivos é montada pelo script.js, com os motivos
+                 criados em Configurações → Motivos de encerramento. -->
+            <div class="close-chat-confirm" id="close-chat-confirm" role="dialog" aria-labelledby="close-chat-title" hidden>
+              <form id="close-chat-form" novalidate>
+                <p class="close-chat-title" id="close-chat-title">Motivos de fechamento</p>
+                <div class="close-chat-reasons" id="close-chat-reasons" role="radiogroup" aria-labelledby="close-chat-title"></div>
+                <div class="close-chat-actions">
+                  <button type="button" class="close-chat-cancel" id="close-chat-cancel">Cancelar</button>
+                  <button type="submit" class="close-chat-ok" id="close-chat-ok" disabled>Encerrar</button>
+                </div>
+              </form>
             </div>
           </div>
         </header>
@@ -334,6 +339,8 @@
   <script src="../../Compartilhado/Scripts/etiquetas.js"></script>
   <script src="../../Compartilhado/Scripts/contatos.js"></script>
   <script src="../../Compartilhado/Scripts/perfil-contato.js"></script>
+  <!-- Motivos de encerramento (criados em Configurações) -->
+  <script src="../../Compartilhado/Scripts/motivos.js"></script>
   <!-- Contatos e conversas de exemplo (fake), só para ver a tela funcionando.
        Para tirar: apague estas três linhas e os arquivos contatos-exemplo.js,
        etiquetas-exemplo.js e dados-exemplo.js -->

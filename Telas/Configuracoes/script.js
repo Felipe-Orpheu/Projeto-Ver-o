@@ -1,6 +1,7 @@
 // =========================================================
 // CONFIGURAÇÕES — LinkOn Chatbot
-// Início com um botão para cada assunto ("Usuários" e "Departamentos").
+// Início com um botão para cada assunto (Usuários, Departamentos,
+// Etiquetas e Motivos de encerramento).
 // Na aba Usuários: lista, busca e janela para editar nome,
 // e-mail, telefone e senha (com confirmação).
 // Na aba Departamentos: lista, busca e janela para criar,
@@ -752,9 +753,147 @@ document.getElementById("tag-confirm-yes").addEventListener("click", () => {
 
 
 // ---------------------------------------------------------
-// 9. MONTANDO A TELA
+// 9. MOTIVOS DE ENCERRAMENTO
+// Mesma ideia das etiquetas (lista, busca e uma janela). Os dados
+// ficam em ../../Compartilhado/Scripts/motivos.js, porque a tela
+// Conversas mostra estes motivos ao encerrar um atendimento.
+// ---------------------------------------------------------
+const reasonsList  = document.getElementById("reasons-list");
+const reasonsEmpty = document.getElementById("reasons-empty");
+const reasonSearch = document.getElementById("reason-search");
+
+function renderReasons() {
+  const allReasons = CloseReasons.all();
+  const query = normalizeText(reasonSearch.value.trim());
+  const visible = allReasons.filter((reason) => normalizeText(reason.name).includes(query));
+
+  reasonsList.replaceChildren(...visible.map((reason) => {
+    const row = document.createElement("tr");
+
+    const nameCell = document.createElement("td");
+    nameCell.textContent = reason.name;
+
+    const actionCell = document.createElement("td");
+    actionCell.className = "actions-cell";
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "btn-small";
+    editButton.textContent = "Editar";
+    editButton.setAttribute("aria-label", `Editar ${reason.name}`);
+    editButton.addEventListener("click", () => openReasonModal(reason.id));
+    actionCell.append(editButton);
+
+    row.append(nameCell, actionCell);
+    return row;
+  }));
+
+  reasonsEmpty.hidden = visible.length > 0;
+  reasonsEmpty.textContent = allReasons.length ? "Nenhum motivo encontrado." : "Nenhum motivo cadastrado.";
+}
+
+reasonSearch.addEventListener("input", renderReasons);
+CloseReasons.onChange(renderReasons); // mudou em outra aba
+
+// --- Janela de criar / editar ---
+const reasonModal         = document.getElementById("reason-modal");
+const reasonForm          = document.getElementById("reason-form");
+const reasonNameInput     = document.getElementById("reason-name");
+const reasonModalTitle    = document.getElementById("reason-modal-title");
+const reasonModalSubtitle = document.getElementById("reason-modal-subtitle");
+const reasonActions       = document.getElementById("reason-modal-actions");
+const reasonDeleteButton  = document.getElementById("reason-delete");
+const reasonConfirmBox    = document.getElementById("reason-confirm-box");
+
+// null = criando um motivo novo
+let editingReasonId = null;
+
+reasonNameInput.addEventListener("input", () => showFieldError(reasonNameInput, ""));
+
+function setReasonConfirmVisible(isVisible) {
+  reasonConfirmBox.hidden = !isVisible;
+  reasonActions.hidden = isVisible;
+  reasonNameInput.disabled = isVisible;
+}
+
+// Sem id: janela para criar. Com id: janela para editar.
+function openReasonModal(id = null) {
+  const reason = id === null ? null : CloseReasons.get(id);
+  editingReasonId = reason ? reason.id : null;
+
+  reasonForm.reset();
+  showFieldError(reasonNameInput, "");
+  setReasonConfirmVisible(false);
+
+  reasonModalTitle.textContent = reason ? "Editar" : "Novo motivo";
+  reasonModalSubtitle.textContent = reason ? reason.name : "";
+  reasonModalSubtitle.hidden = !reason;
+  reasonNameInput.value = reason ? reason.name : "";
+  reasonDeleteButton.hidden = !reason;
+
+  reasonModal.showModal();
+  reasonNameInput.focus();
+}
+
+function closeReasonModal() {
+  reasonModal.close();
+  editingReasonId = null;
+}
+
+document.getElementById("reason-new").addEventListener("click", () => openReasonModal());
+document.getElementById("reason-modal-close").addEventListener("click", closeReasonModal);
+document.getElementById("reason-modal-cancel").addEventListener("click", closeReasonModal);
+reasonModal.addEventListener("click", (event) => {
+  if (event.target === reasonModal) closeReasonModal(); // clicou no fundo escuro
+});
+
+function finishReasonChange(saved, message) {
+  renderReasons();
+  closeReasonModal();
+  if (saved) showToast(message);
+  else showToast("Não foi possível salvar: o navegador está bloqueando o armazenamento.", "fail");
+}
+
+reasonForm.addEventListener("submit", (event) => {
+  event.preventDefault(); // não recarrega a página
+  const name = reasonNameInput.value.trim();
+  const nameError = CloseReasons.validateName(name, editingReasonId);
+  showFieldError(reasonNameInput, nameError);
+  if (nameError) {
+    reasonNameInput.focus();
+    return;
+  }
+
+  // TODO (servidor): enviar o motivo criado/alterado para o servidor.
+  const isNew = editingReasonId === null;
+  const { ok } = CloseReasons.save(isNew ? { name } : { id: editingReasonId, name });
+  finishReasonChange(ok, isNew ? "Motivo criado." : "Motivo atualizado.");
+});
+
+// --- Excluir (com confirmação) ---
+reasonDeleteButton.addEventListener("click", () => {
+  const reason = CloseReasons.get(editingReasonId);
+  if (!reason) return;
+  document.getElementById("reason-confirm-name").textContent = reason.name;
+  setReasonConfirmVisible(true);
+  document.getElementById("reason-confirm-no").focus();
+});
+
+document.getElementById("reason-confirm-no").addEventListener("click", () => {
+  setReasonConfirmVisible(false);
+  reasonDeleteButton.focus();
+});
+
+document.getElementById("reason-confirm-yes").addEventListener("click", () => {
+  // TODO (servidor): excluir no servidor.
+  finishReasonChange(CloseReasons.remove(editingReasonId), "Motivo excluído.");
+});
+
+
+// ---------------------------------------------------------
+// 10. MONTANDO A TELA
 // ---------------------------------------------------------
 showSettingsTab(new URLSearchParams(location.search).get("aba"));
 renderUsers();
 renderDepartments();
 renderTags();
+renderReasons();

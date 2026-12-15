@@ -158,6 +158,14 @@
         <span class="settings-button-text">Etiquetas</span>
         <svg class="settings-button-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
       </button>
+      <button type="button" class="settings-button" data-open="motivos">
+        <span class="settings-button-icon">
+          <!-- Ícone: visto dentro de um círculo (o mesmo do "Encerrar atendimento") -->
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></svg>
+        </span>
+        <span class="settings-button-text">Motivos de encerramento</span>
+        <svg class="settings-button-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
     </section>
 
     <!-- ===== ABA: USUÁRIOS =====
@@ -263,6 +271,41 @@
         <tbody id="tags-list"></tbody>
       </table>
       <p class="empty" id="tags-empty" hidden>Nenhuma etiqueta encontrada.</p>
+      </div>
+    </section>
+
+    <!-- ===== ABA: MOTIVOS DE ENCERRAMENTO =====
+         Os motivos criados aqui aparecem na lista do botão
+         "Encerrar atendimento", na tela Conversas.
+         A lista é montada pelo script.js; os dados ficam em
+         ../../Compartilhado/Scripts/motivos.js. -->
+    <section class="tab-panel" data-tab="motivos" id="panel-motivos" aria-labelledby="panel-motivos-title" hidden>
+      <!-- Volta para o início das configurações -->
+      <button type="button" class="back-button" data-open="">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        Configurações
+      </button>
+      <div class="panel-card">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title" id="panel-motivos-title">Motivos de encerramento</h2>
+        </div>
+        <div class="panel-tools">
+          <input type="search" class="search" id="reason-search" placeholder="Pesquisar motivo" aria-label="Pesquisar motivo">
+          <button type="button" class="btn-primary" id="reason-new">Novo motivo</button>
+        </div>
+      </div>
+
+      <table class="users-table">
+        <thead>
+          <tr>
+            <th>Motivo</th>
+            <th><span class="visually-hidden">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody id="reasons-list"></tbody>
+      </table>
+      <p class="empty" id="reasons-empty" hidden>Nenhum motivo encontrado.</p>
       </div>
     </section>
   </main>
@@ -447,6 +490,46 @@
     </form>
   </dialog>
 
+  <!-- ===== JANELA DO MOTIVO DE ENCERRAMENTO =====
+       Aberta por "Novo motivo" (criar) ou por "Editar" (ver script.js).
+       Ao editar, aparece também o botão "Excluir", com confirmação. -->
+  <dialog class="modal" id="reason-modal" aria-labelledby="reason-modal-title reason-modal-subtitle">
+    <form id="reason-form" novalidate>
+      <header class="modal-header">
+        <div class="modal-heading">
+          <h2 id="reason-modal-title">Novo motivo</h2>
+          <p class="modal-subtitle" id="reason-modal-subtitle" hidden></p>
+        </div>
+        <button type="button" class="modal-close" id="reason-modal-close" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="modal-body">
+        <div class="field">
+          <label for="reason-name">Motivo</label>
+          <input id="reason-name" type="text" autocomplete="off" maxlength="60" placeholder="Ex.: Problema resolvido">
+          <small class="error" id="reason-name-error"></small>
+        </div>
+      </div>
+
+      <!-- Pergunta de confirmação, só aparece ao clicar em "Excluir" -->
+      <div class="confirm-box" id="reason-confirm-box" role="alert" hidden>
+        <p>Excluir o motivo <strong id="reason-confirm-name"></strong>? Os atendimentos já encerrados com ele continuam iguais.</p>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="reason-confirm-no">Voltar</button>
+          <button type="button" class="btn-danger" id="reason-confirm-yes">Sim, excluir</button>
+        </div>
+      </div>
+
+      <footer class="modal-actions" id="reason-modal-actions">
+        <button type="button" class="btn-danger-outline" id="reason-delete">Excluir</button>
+        <button type="button" class="btn-secondary" id="reason-modal-cancel">Cancelar</button>
+        <button type="submit" class="btn-primary">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+
   <!-- Aviso rápido no canto da tela ("Usuário atualizado") -->
   <div class="toast" id="toast" role="status" hidden></div>
 
@@ -462,6 +545,8 @@
   <script src="../../Compartilhado/Dados-exemplo/etiquetas-exemplo.js"></script>
   <!-- Etiquetas (as mesmas do perfil dos contatos) -->
   <script src="../../Compartilhado/Scripts/etiquetas.js"></script>
+  <!-- Motivos de encerramento (os mesmos da tela Conversas) -->
+  <script src="../../Compartilhado/Scripts/motivos.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

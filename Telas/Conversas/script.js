@@ -342,7 +342,10 @@ function renderChatHeader() {
   const hasProfile = Boolean(contactOf(conversation));
   Contacts.fillAvatar(document.getElementById("chat-avatar"), contactOf(conversation) || { name });
   document.getElementById("chat-name").textContent   = name;
-  document.getElementById("chat-status").textContent = TABS[currentTab].name;
+  // Conversa fechada mostra também o motivo do encerramento
+  const reason = currentTab === "closed" && conversation.closeReason;
+  document.getElementById("chat-status").textContent =
+    reason ? `${TABS[currentTab].name} · ${reason}` : TABS[currentTab].name;
   chatContact.disabled = !hasProfile;
   chatContact.title = hasProfile ? "Ver perfil do contato" : "";
 }
@@ -361,24 +364,65 @@ document.getElementById("chat-back").addEventListener("click", closeConversation
 
 // ----- Encerrar atendimento (todas as abas, menos Fechados) -----
 // O botão fica na ponta direita do cabeçalho da conversa. Clicar abre
-// uma caixinha de confirmação; confirmando, a conversa sai da aba atual,
-// vai para o topo de Fechados, a tela muda para a aba Fechados e a
-// conversa continua aberta (já sem o campo para escrever).
+// uma caixinha para escolher o MOTIVO do encerramento; confirmando, a
+// conversa guarda o motivo, sai da aba atual, vai para o topo de
+// Fechados, a tela muda para a aba Fechados e a conversa continua
+// aberta (já sem o campo para escrever, e com o motivo no cabeçalho).
 // Quando houver um servidor, avise ele aqui (com fetch) do encerramento.
 const closeChat        = document.getElementById("close-chat");
 const closeChatButton  = document.getElementById("close-chat-button");
 const closeChatConfirm = document.getElementById("close-chat-confirm");
+const closeChatForm    = document.getElementById("close-chat-form");
+const closeChatReasons = document.getElementById("close-chat-reasons");
+const closeChatOk      = document.getElementById("close-chat-ok");
+
+// Os motivos vêm de Configurações → Motivos de encerramento
+// (../../Compartilhado/Scripts/motivos.js).
+
+// A lista é montada de novo a cada vez que a caixinha abre, para já
+// mostrar os motivos criados ou mudados em Configurações
+function renderCloseReasons() {
+  const names = CloseReasons.all().map((reason) => reason.name);
+  closeChatReasons.replaceChildren(...names.map((name) => {
+    const label = document.createElement("label");
+    label.className = "close-chat-reason";
+    const radio = document.createElement("input");
+    radio.type  = "radio";
+    radio.name  = "close-reason";
+    radio.value = name;
+    label.append(radio, name);
+    return label;
+  }));
+}
+
+// Motivo escolhido ("" se nenhum)
+function selectedCloseReason() {
+  const checked = closeChatForm.querySelector("input[name='close-reason']:checked");
+  return checked ? checked.value : "";
+}
 
 function setCloseConfirmOpen(isOpen) {
   closeChatConfirm.hidden = !isOpen;
   closeChatButton.classList.toggle("open", isOpen);
   closeChatButton.setAttribute("aria-expanded", String(isOpen));
+  if (isOpen) {
+    // Sempre começa sem motivo escolhido
+    renderCloseReasons();
+    closeChatForm.reset();
+    closeChatOk.disabled = true;
+  }
 }
 
 closeChatButton.addEventListener("click", () => {
   const willOpen = closeChatConfirm.hidden;
   setCloseConfirmOpen(willOpen);
-  if (willOpen) document.getElementById("close-chat-cancel").focus();
+  // Foco no primeiro motivo (ou no "Cancelar", se não houver nenhum)
+  if (willOpen) (closeChatReasons.querySelector("input") || document.getElementById("close-chat-cancel")).focus();
+});
+
+// Escolher um motivo libera o "Encerrar"
+closeChatReasons.addEventListener("change", () => {
+  closeChatOk.disabled = false;
 });
 
 document.getElementById("close-chat-cancel").addEventListener("click", () => {
@@ -386,9 +430,15 @@ document.getElementById("close-chat-cancel").addEventListener("click", () => {
   closeChatButton.focus();
 });
 
-document.getElementById("close-chat-ok").addEventListener("click", () => {
+closeChatForm.addEventListener("submit", (event) => {
+  event.preventDefault();
   const conversation = openedConversation;
   if (!conversation) return;
+
+  const reason = selectedCloseReason();
+  if (!reason) return;
+  conversation.closeReason = reason;
+  conversation.closedAt    = new Date().toISOString();
 
   // Tira da aba em que está (Ativos, Pendentes, Grupos...) e põe em Fechados
   const position = conversations[currentTab].indexOf(conversation);
@@ -723,7 +773,21 @@ function applySkinTone(emoji, tone) {
 
 // Descobre até que versão do Unicode o computador consegue desenhar.
 // Emojis novos demais apareceriam como um quadradinho, então ficam de fora.
+// O teste é demorado, então o resultado fica guardado no navegador e só
+// é refeito quando o navegador/sistema muda (outro "userAgent").
+const EMOJI_VERSIONS_KEY = "conversas.emojiVersoes";
+
 function getSupportedEmojiVersions() {
+  const saved = store.getJSON(EMOJI_VERSIONS_KEY);
+  if (saved && saved.agent === navigator.userAgent && Array.isArray(saved.versions)) {
+    return new Set(saved.versions);
+  }
+  const supported = testEmojiVersions();
+  store.setJSON(EMOJI_VERSIONS_KEY, { agent: navigator.userAgent, versions: [...supported] });
+  return supported;
+}
+
+function testEmojiVersions() {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 40;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -874,6 +938,13 @@ function buildEmojiPanel() {
       grid.append(button);
       emojiSearchIndex.push({ emoji, name, tone: tone === "1", text: normalizeText(`${name} ${keywords}`) });
     });
+    // O navegador só desenha as categorias que estão aparecendo (ver
+    // content-visibility no styles.css). Para a rolagem e as abas
+    // continuarem certas, ele precisa saber a altura das que não desenhou:
+    // título (30px) + linhas de 9 emojis (38px cada).
+    const rows = Math.ceil(grid.children.length / 9);
+    section.style.containIntrinsicSize = `auto ${30 + rows * 38}px`;
+    section.classList.add("emoji-section-lazy");
     emojiBody.append(section);
   });
 
@@ -997,8 +1068,46 @@ function loadEmojiData() {
   }
   return emojiDataLoading;
 }
+// Prepara o painel inteiro (baixa a lista e monta os emojis) sem mostrar,
+// para o clique no botão abrir na hora.
+function prepareEmojiPanel() {
+  loadEmojiData()
+    .then(() => {
+      if (emojiBuilt) return;
+      buildEmojiPanel();
+      whenIdle(warmUpEmojiImages);
+    })
+    .catch(() => {}); // sem a lista, tenta de novo no clique
+}
+
+// Na primeira vez que um emoji colorido aparece, o navegador precisa
+// "desenhar" a imagem dele, e isso é lento (o painel demorava quase
+// 1 segundo para abrir). Aqui o próprio painel é mostrado por um
+// instante, invisível e atrás da página; quando a pessoa abrir, o
+// navegador já tem as imagens prontas.
+function warmUpEmojiImages() {
+  if (!emojiPanel.hidden) return; // já está aberto de verdade
+  const home = emojiPanel.parentElement;
+  const next = emojiPanel.nextSibling;
+  emojiPanel.classList.add("emoji-warmup");
+  emojiPanel.setAttribute("aria-hidden", "true");
+  emojiPanel.hidden = false;
+  document.body.append(emojiPanel);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    // Se a pessoa abriu o painel bem neste instante, ele continua aberto
+    emojiPanel.hidden = !emojiToggle.classList.contains("open");
+    emojiPanel.classList.remove("emoji-warmup");
+    emojiPanel.removeAttribute("aria-hidden");
+    home.insertBefore(emojiPanel, next);
+  }));
+}
+
+// Prepara quando o computador estiver livre, depois que a tela abriu
+// (ou antes, se o mouse passar por cima do botão)
+const whenIdle = window.requestIdleCallback || ((callback) => setTimeout(callback, 1000));
+window.addEventListener("load", () => whenIdle(prepareEmojiPanel, { timeout: 3000 }), { once: true });
 ["pointerenter", "focus"].forEach((type) =>
-  emojiToggle.addEventListener(type, () => loadEmojiData().catch(() => {}), { once: true }));
+  emojiToggle.addEventListener(type, prepareEmojiPanel, { once: true }));
 
 emojiToggle.addEventListener("click", async () => {
   const willOpen = emojiPanel.hidden;
