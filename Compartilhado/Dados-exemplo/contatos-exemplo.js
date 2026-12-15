@@ -6,7 +6,7 @@
 // Só são usados enquanto nenhum contato foi salvo no navegador.
 //
 // PARA TIRAR OS EXEMPLOS: apague este arquivo e as linhas
-//   <script src="../Compartilhado/contatos-exemplo.js"></script>
+//   <script src="../../Compartilhado/Dados-exemplo/contatos-exemplo.js"></script>
 // em Conversas/index.html e Contatos/index.html.
 // =========================================================
 

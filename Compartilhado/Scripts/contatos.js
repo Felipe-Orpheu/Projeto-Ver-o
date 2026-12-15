@@ -115,24 +115,11 @@ window.Contacts = (function () {
   }
 
   function read() {
-    if (cache) return cache;
-    try {
-      const saved = JSON.parse(localStorage.getItem(KEY));
-      if (Array.isArray(saved)) return (cache = saved.map(clean));
-    } catch {
-      // sem localStorage ou dado estragado: usa os exemplos
-    }
-    return (cache = (window.exampleContacts || []).map(clean));
+    if (!cache) cache = store.getList(KEY, window.exampleContacts).map(clean);
+    return cache;
   }
 
-  function write() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(cache));
-      return true;
-    } catch {
-      return false;
-    }
-  }
+  const write = () => store.setJSON(KEY, cache);
 
   function copy(contact) {
     return contact ? { ...contact, tags: [...contact.tags] } : null;

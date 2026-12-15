@@ -3,7 +3,7 @@
 // Mostra os números de contatos, atendimentos e atendentes,
 // os gráficos de pizza de atendimentos por canal e por departamento,
 // a lista de motivos de fechamento e a evolução dos atendimentos (por data e por hora).
-// Tema e menu ficam em ../Compartilhado/layout.js
+// Tema e menu ficam em ../../Compartilhado/Scripts/layout.js
 // =========================================================
 
 

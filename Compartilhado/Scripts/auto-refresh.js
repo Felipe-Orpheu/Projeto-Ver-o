@@ -10,14 +10,20 @@
 // (ex.: Live Server do VS Code). Aberto direto do arquivo
 // (file://), o navegador não deixa conferir e a página não recarrega.
 // Basta incluir este arquivo em qualquer tela:
-//   <script src="../Compartilhado/auto-refresh.js"></script>
+//   <script src="../../Compartilhado/Scripts/auto-refresh.js"></script>
 // =========================================================
 
 (function () {
-  // Arquivos desta tela: a própria página + CSS + JS
+  // Arquivos desta tela: a própria página + CSS + JS. A lista é feita
+  // uma vez só, ao abrir: um script carregado depois (ex.: a lista de
+  // emojis) não pode mudar a conta e fazer a tela recarregar à toa.
+  let files = null;
   function pageFiles() {
-    const assets = document.querySelectorAll("link[rel='stylesheet'][href], script[src]");
-    return [location.href.split("#")[0], ...[...assets].map((item) => item.href)];
+    if (!files) {
+      const assets = document.querySelectorAll("link[rel='stylesheet'][href], script[src]");
+      files = [location.href.split("#")[0], ...[...assets].map((item) => item.href || item.src)];
+    }
+    return files;
   }
 
   // "Impressão digital" curta do conteúdo (para comparar sem guardar tudo)

@@ -3,8 +3,8 @@
 // Lista de todos os clientes/contatos (os mesmos das Conversas),
 // com busca. Clicar num contato abre o perfil dele à direita,
 // para ver e editar; "Novo contato" abre um perfil em branco.
-// Os dados ficam em ../Compartilhado/contatos.js e o perfil em
-// ../Compartilhado/perfil-contato.js (o mesmo da tela Conversas).
+// Os dados ficam em ../../Compartilhado/Scripts/contatos.js e o perfil em
+// ../../Compartilhado/Scripts/perfil-contato.js (o mesmo da tela Conversas).
 // O contato aberto fica no endereço da página (?id=3), então dá
 // para abrir direto pelo link "Abrir em Contatos" das Conversas.
 // =========================================================

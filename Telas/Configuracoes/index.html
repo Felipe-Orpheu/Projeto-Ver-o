@@ -7,8 +7,8 @@
   <title>Configurações · LinkOn Chatbot</title>
   <!-- Layout comum a todas as telas (cores, menu, topo) + estilos só desta tela -->
   <!-- Aplica o modo escuro antes de a tela aparecer (evita piscar branco) -->
-  <script src="../Compartilhado/tema-inicial.js"></script>
-  <link rel="stylesheet" href="../Compartilhado/layout.css">
+  <script src="../../Compartilhado/Scripts/tema-inicial.js"></script>
+  <link rel="stylesheet" href="../../Compartilhado/Estilos/layout.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -51,7 +51,7 @@
 
     <!-- Botão que recolhe o menu (fica só com os ícones) ou expande de novo.
          Fica na parte de baixo do menu e só aparece no computador
-         (ver ../Compartilhado/layout.js) -->
+         (ver ../../Compartilhado/Scripts/layout.js) -->
     <button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Recolher menu" title="Recolher menu">
       <!-- Seta para a esquerda; vira para a direita com o menu recolhido -->
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg>
@@ -59,7 +59,7 @@
     </button>
 
     <!-- Usuário que está usando a plataforma: foto (ou inicial) e nome.
-         Clicar abre a caixinha da conta, ao lado (ver ../Compartilhado/layout.js) -->
+         Clicar abre a caixinha da conta, ao lado (ver ../../Compartilhado/Scripts/layout.js) -->
     <button type="button" class="user-button active" id="user-button" aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu" title="Sua conta">
       <span class="user-avatar" aria-hidden="true"><img alt="" hidden><span class="user-initial">U</span></span>
       <span class="nav-label user-button-name" id="user-button-name">Usuário</span>
@@ -109,7 +109,7 @@
     <!-- Título da tela, à esquerda, na mesma altura do botão de tema -->
     <h1 class="topbar-title">Configurações</h1>
     <div class="actions">
-      <!-- Botão que troca entre modo claro e escuro (ver ../Compartilhado/layout.js) -->
+      <!-- Botão que troca entre modo claro e escuro (ver ../../Compartilhado/Scripts/layout.js) -->
       <button type="button" class="theme-toggle" id="theme-toggle">
         <!-- Ícone de lua (aparece no modo claro) -->
         <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
@@ -233,7 +233,7 @@
          As etiquetas criadas aqui aparecem no perfil de cada contato
          (Conversas e Contatos), para marcar as do cliente.
          A lista é montada pelo script.js; os dados ficam em
-         ../Compartilhado/etiquetas.js. -->
+         ../../Compartilhado/Scripts/etiquetas.js. -->
     <section class="tab-panel" data-tab="etiquetas" id="panel-etiquetas" aria-labelledby="panel-etiquetas-title" hidden>
       <!-- Volta para o início das configurações -->
       <button type="button" class="back-button" data-open="">
@@ -452,15 +452,16 @@
 
   <!-- Esta tela NÃO usa o auto-refresh.js: ele recarrega a página ao
        trocar de aba, e o que estivesse digitado nos campos seria perdido. -->
-  <script src="../Compartilhado/layout.js"></script>
+  <script src="../../Compartilhado/Scripts/util.js"></script>
+  <script src="../../Compartilhado/Scripts/layout.js"></script>
   <!-- Usuários e departamentos de exemplo (fake), só para ver a tela funcionando.
        Para tirar: apague esta linha e o arquivo dados-exemplo.js -->
   <script src="dados-exemplo.js"></script>
   <!-- Etiquetas de exemplo (fake). Para tirar: apague esta linha e o
-       arquivo ../Compartilhado/etiquetas-exemplo.js -->
-  <script src="../Compartilhado/etiquetas-exemplo.js"></script>
+       arquivo ../../Compartilhado/Dados-exemplo/etiquetas-exemplo.js -->
+  <script src="../../Compartilhado/Dados-exemplo/etiquetas-exemplo.js"></script>
   <!-- Etiquetas (as mesmas do perfil dos contatos) -->
-  <script src="../Compartilhado/etiquetas.js"></script>
+  <script src="../../Compartilhado/Scripts/etiquetas.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

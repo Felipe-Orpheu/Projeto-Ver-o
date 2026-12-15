@@ -4,7 +4,7 @@
 // Só são usadas enquanto nenhuma etiqueta foi salva no navegador.
 //
 // PARA TIRAR OS EXEMPLOS: apague este arquivo e as linhas
-//   <script src="../Compartilhado/etiquetas-exemplo.js"></script>
+//   <script src="../../Compartilhado/Dados-exemplo/etiquetas-exemplo.js"></script>
 // em Conversas/index.html, Contatos/index.html e Configuracoes/index.html.
 // =========================================================
 

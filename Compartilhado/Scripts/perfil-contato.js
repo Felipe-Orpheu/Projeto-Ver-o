@@ -8,7 +8,7 @@
 // Contatos (layout "form"): formulário com todos os campos (nome,
 //   telefone, e-mail, empresa, origem, status, etiquetas e descrição).
 // Nas duas, clicar na foto troca a foto.
-// Os dados ficam em ../Compartilhado/contatos.js.
+// Os dados ficam em ../../Compartilhado/Scripts/contatos.js.
 //
 // Uso:
 //   const profile = createContactProfile(elemento, {

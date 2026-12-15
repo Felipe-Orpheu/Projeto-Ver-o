@@ -1,6 +1,6 @@
 /* =========================================================
    CONFIGURAÇÕES — estilos só desta tela.
-   Cores, menu, topo e títulos ficam em ../Compartilhado/layout.css
+   Cores, menu, topo e títulos ficam em ../../Compartilhado/Estilos/layout.css
    ========================================================= */
 
 /* Cores que só esta tela usa */
@@ -738,7 +738,7 @@
 
 /* =========================================================
    ETIQUETAS (aba e janela)
-   O desenho da etiqueta (.tag-chip) fica no ../Compartilhado/layout.css
+   O desenho da etiqueta (.tag-chip) fica no ../../Compartilhado/Estilos/layout.css
    ========================================================= */
 /* Bolinha da cor na lista */
 .color-dot {

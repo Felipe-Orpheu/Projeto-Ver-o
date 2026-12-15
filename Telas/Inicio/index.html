@@ -7,8 +7,8 @@
   <title>Dashboard atendimento · LinkOn Chatbot</title>
   <!-- Layout comum a todas as telas (cores, menu, topo) + estilos só desta tela -->
   <!-- Aplica o modo escuro antes de a tela aparecer (evita piscar branco) -->
-  <script src="../Compartilhado/tema-inicial.js"></script>
-  <link rel="stylesheet" href="../Compartilhado/layout.css">
+  <script src="../../Compartilhado/Scripts/tema-inicial.js"></script>
+  <link rel="stylesheet" href="../../Compartilhado/Estilos/layout.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -50,7 +50,7 @@
 
     <!-- Botão que recolhe o menu (fica só com os ícones) ou expande de novo.
          Fica na parte de baixo do menu e só aparece no computador
-         (ver ../Compartilhado/layout.js) -->
+         (ver ../../Compartilhado/Scripts/layout.js) -->
     <button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Recolher menu" title="Recolher menu">
       <!-- Seta para a esquerda; vira para a direita com o menu recolhido -->
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg>
@@ -58,7 +58,7 @@
     </button>
 
     <!-- Usuário que está usando a plataforma: foto (ou inicial) e nome.
-         Clicar abre a caixinha da conta, ao lado (ver ../Compartilhado/layout.js) -->
+         Clicar abre a caixinha da conta, ao lado (ver ../../Compartilhado/Scripts/layout.js) -->
     <button type="button" class="user-button" id="user-button" aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu" title="Sua conta">
       <span class="user-avatar" aria-hidden="true"><img alt="" hidden><span class="user-initial">U</span></span>
       <span class="nav-label user-button-name" id="user-button-name">Usuário</span>
@@ -106,7 +106,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
     <div class="actions">
-      <!-- Botão que troca entre modo claro e escuro (ver ../Compartilhado/layout.js) -->
+      <!-- Botão que troca entre modo claro e escuro (ver ../../Compartilhado/Scripts/layout.js) -->
       <button type="button" class="theme-toggle" id="theme-toggle">
         <!-- Ícone de lua (aparece no modo claro) -->
         <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
@@ -425,8 +425,9 @@
 
   </div>
 
-  <script src="../Compartilhado/auto-refresh.js"></script>
-  <script src="../Compartilhado/layout.js"></script>
+  <script src="../../Compartilhado/Scripts/util.js"></script>
+  <script src="../../Compartilhado/Scripts/auto-refresh.js"></script>
+  <script src="../../Compartilhado/Scripts/layout.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

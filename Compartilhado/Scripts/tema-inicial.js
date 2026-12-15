@@ -4,7 +4,7 @@
 // aparecer. Sem isso, a página abre branca e só depois escurece
 // (o "pisca branco" ao trocar de tela).
 // Precisa ficar no <head>, antes do CSS, em todas as telas internas:
-//   <script src="../Compartilhado/tema-inicial.js"></script>
+//   <script src="../../Compartilhado/Scripts/tema-inicial.js"></script>
 // O layout.js continua cuidando do botão de tema e do menu.
 // =========================================================
 

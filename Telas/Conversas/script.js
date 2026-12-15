@@ -3,7 +3,7 @@
 // Na lateral esquerda: abas Ativos, Pendentes e Grupos, e as outras
 // (Fechados...) no botão ⋮; cada uma com a sua lista de conversas.
 // No resto da tela: a conversa aberta, com as mensagens.
-// Tema e menu ficam em ../Compartilhado/layout.js
+// Tema e menu ficam em ../../Compartilhado/Scripts/layout.js
 // =========================================================
 
 
@@ -58,7 +58,7 @@ function renderCounts() {
 
 // Contato (perfil) da conversa. Grupos não têm perfil.
 // Na primeira vez, acha o contato pelo telefone (ou cria um novo)
-// e guarda o id dele na conversa (ver ../Compartilhado/contatos.js).
+// e guarda o id dele na conversa (ver ../../Compartilhado/Scripts/contatos.js).
 function isGroup(conversation) {
   return conversations.groups.includes(conversation);
 }
@@ -159,7 +159,7 @@ function renderList() {
 
 // A lista é filtrada enquanto a pessoa digita. O texto também vai para
 // o endereço da página (?busca=), para não sumir quando a página
-// recarregar sozinha (ver ../Compartilhado/auto-refresh.js).
+// recarregar sozinha (ver ../../Compartilhado/Scripts/auto-refresh.js).
 searchInput.addEventListener("input", () => {
   renderList();
   const url = new URL(location.href);
@@ -683,7 +683,8 @@ for (const [kind, input] of Object.entries(fileInputs)) {
 // 8. BOTÃO DE EMOJIS
 // Abre um painel igual ao do WhatsApp: busca, tom de pele, abas de
 // categorias (Recentes, Smileys e pessoas, Animais... Bandeiras) e
-// todos os emojis do Unicode (a lista fica em emojis-dados.js).
+// todos os emojis do Unicode (a lista fica em emojis-dados.js e só é
+// baixada na primeira vez que o painel abre — ver loadEmojiData).
 // Clicar num emoji coloca ele no texto, onde está o cursor; o painel
 // continua aberto para escolher mais. Fecha ao clicar fora, com Esc
 // ou no botão de novo.
@@ -704,15 +705,7 @@ const EMOJI_TAB_ICONS = {
   viagens: "🚗", objetos: "💡", simbolos: "🔣", bandeiras: "🏳️",
 };
 
-// O try/catch evita erro se o navegador bloquear o localStorage
-function readStorage(key) {
-  try { return localStorage.getItem(key); } catch { return null; }
-}
-function writeStorage(key, value) {
-  try { localStorage.setItem(key, value); } catch { /* só não fica salvo */ }
-}
-
-let skinTone     = readStorage(TONE_KEY) || "";
+let skinTone     = store.get(TONE_KEY) || "";
 let emojiBuilt   = false; // o painel só é montado na primeira vez que abre
 let emojiSearchIndex = []; // { button, text } para a busca
 let emojiBody, emojiSearch, emojiRecentGrid, emojiResults, emojiResultsGrid, emojiEmpty;
@@ -727,10 +720,6 @@ function applySkinTone(emoji, tone) {
   return chars[0] + tone + rest.join("");
 }
 
-// Tira acentos e maiúsculas, para "coracao" achar "coração"
-function normalizeText(text) {
-  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-}
 
 // Descobre até que versão do Unicode o computador consegue desenhar.
 // Emojis novos demais apareceriam como um quadradinho, então ficam de fora.
@@ -836,7 +825,7 @@ function buildEmojiPanel() {
     option.classList.toggle("selected", tone === skinTone);
     option.addEventListener("click", () => {
       skinTone = tone;
-      writeStorage(TONE_KEY, tone);
+      store.set(TONE_KEY, tone);
       toneToggle.textContent = applySkinTone("✋", tone);
       toneMenu.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", b === option));
       // Troca o tom de todos os emojis que aceitam tom
@@ -954,16 +943,12 @@ function runEmojiSearch() {
 
 // Recentes: os últimos emojis usados, guardados no navegador
 function getRecentEmojis() {
-  try {
-    return JSON.parse(readStorage(RECENT_KEY)) || [];
-  } catch {
-    return [];
-  }
+  const list = store.getJSON(RECENT_KEY);
+  return Array.isArray(list) ? list : [];
 }
 
 function saveRecentEmoji(emoji) {
-  const list = [emoji, ...getRecentEmojis().filter((item) => item !== emoji)].slice(0, RECENT_MAX);
-  writeStorage(RECENT_KEY, JSON.stringify(list));
+  store.setJSON(RECENT_KEY, [emoji, ...getRecentEmojis().filter((item) => item !== emoji)].slice(0, RECENT_MAX));
 }
 
 // A lista de recentes só é redesenhada ao abrir o painel,
@@ -992,9 +977,39 @@ function setEmojiPanelOpen(isOpen) {
   }
 }
 
-emojiToggle.addEventListener("click", () => {
+// A lista de emojis (emojis-dados.js, uns 180 KB) só é baixada quando
+// precisa, para a tela de Conversas abrir mais rápido. Começa a baixar
+// já quando o mouse passa por cima do botão, para o painel abrir na hora.
+let emojiDataLoading = null;
+function loadEmojiData() {
+  if (!emojiDataLoading) {
+    emojiDataLoading = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "emojis-dados.js";
+      script.onload = resolve;
+      script.onerror = () => {
+        emojiDataLoading = null; // deixa tentar de novo no próximo clique
+        script.remove();
+        reject(new Error("não foi possível carregar os emojis"));
+      };
+      document.body.append(script);
+    });
+  }
+  return emojiDataLoading;
+}
+["pointerenter", "focus"].forEach((type) =>
+  emojiToggle.addEventListener(type, () => loadEmojiData().catch(() => {}), { once: true }));
+
+emojiToggle.addEventListener("click", async () => {
   const willOpen = emojiPanel.hidden;
   setAttachMenuOpen(false); // só um dos dois abertos por vez
+  if (willOpen) {
+    try {
+      await loadEmojiData();
+    } catch {
+      return; // sem a lista não dá para montar o painel
+    }
+  }
   setEmojiPanelOpen(willOpen);
   if (willOpen) emojiSearch.focus({ preventScroll: true });
 });
@@ -1121,7 +1136,7 @@ document.addEventListener("keydown", (event) => {
 // 10. PERFIL DO CONTATO (painel à direita da conversa)
 // Clicar no nome/bolinha em cima da conversa abre o perfil do
 // contato: nome, telefone, e-mail, empresa, etiquetas e anotações.
-// O perfil é o mesmo da tela Contatos (../Compartilhado/perfil-contato.js):
+// O perfil é o mesmo da tela Contatos (../../Compartilhado/Scripts/perfil-contato.js):
 // editou aqui, muda lá. Grupos não têm perfil.
 // Em telas médias o painel fica por cima da conversa; no celular,
 // ocupa a tela toda (o × volta para a conversa).

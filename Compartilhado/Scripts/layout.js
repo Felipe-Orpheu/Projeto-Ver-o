@@ -20,31 +20,16 @@ function applyTheme(theme) {
   themeLabel.textContent = theme === "dark" ? "Modo claro" : "Modo escuro";
 }
 
-// Lê a escolha salva. O try/catch evita erro se o navegador bloquear o localStorage.
-function getSavedTheme() {
-  try {
-    return localStorage.getItem("theme");
-  } catch {
-    return null;
-  }
+// Tema salvo; na primeira visita, segue o tema do sistema (Windows/celular)
+function savedTheme() {
+  return store.get("theme") || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 }
-
-function saveTheme(theme) {
-  try {
-    localStorage.setItem("theme", theme);
-  } catch {
-    // sem localStorage, o tema só não fica salvo
-  }
-}
-
-// Na primeira visita, segue o tema do sistema (Windows/celular)
-const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-applyTheme(getSavedTheme() || (prefersDark ? "dark" : "light"));
+applyTheme(savedTheme());
 
 themeToggle.addEventListener("click", () => {
   const newTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   applyTheme(newTheme);
-  saveTheme(newTheme);
+  store.set("theme", newTheme);
 });
 
 
@@ -82,25 +67,11 @@ function setMenuCollapsed(isCollapsed) {
   sidebarToggle.title = label; // nome ao passar o mouse, já que recolhido só fica a seta
 }
 
-function getSavedCollapsed() {
-  try {
-    return localStorage.getItem("sidebarCollapsed") === "true";
-  } catch {
-    return false;
-  }
-}
-
-function saveCollapsed(isCollapsed) {
-  try {
-    localStorage.setItem("sidebarCollapsed", String(isCollapsed));
-  } catch {
-    // sem localStorage, a escolha só não fica salva
-  }
-}
+const savedCollapsed = () => store.get("sidebarCollapsed") === "true";
 
 // Ao abrir a página, o menu volta como estava da última vez
 setMenuOpen(false);
-setMenuCollapsed(getSavedCollapsed());
+setMenuCollapsed(savedCollapsed());
 
 menuToggle.addEventListener("click", () => setMenuOpen(true));
 overlay.addEventListener("click", () => setMenuOpen(false));
@@ -110,7 +81,7 @@ sidebarToggle.addEventListener("click", () => {
   document.documentElement.classList.add("sidebar-animate");
   const isCollapsed = !document.documentElement.classList.contains("sidebar-collapsed");
   setMenuCollapsed(isCollapsed);
-  saveCollapsed(isCollapsed);
+  store.set("sidebarCollapsed", String(isCollapsed));
 });
 
 // Se a janela passar de tamanho de celular para computador,
@@ -139,31 +110,19 @@ const USER_PHOTO_SIZE   = 160; // a foto é diminuída para 160x160
 const USER_PHOTO_MAX_MB = 5;
 
 function getLoggedUser() {
-  try {
-    const saved = JSON.parse(localStorage.getItem("contaLogada"));
-    if (saved && saved.email) return saved;
-  } catch {
-    // sem localStorage ou dado estragado
-  }
-  return { name: "Usuário", email: "" }; // página aberta sem passar pelo login
+  const saved = store.getJSON("contaLogada");
+  return saved && saved.email ? saved : { name: "Usuário", email: "" }; // sem passar pelo login
 }
 
 function photoKey(user) {
   return "fotoUsuario:" + (user.email || "sem-login");
 }
 
-function getUserPhoto(user) {
-  try {
-    return localStorage.getItem(photoKey(user)) || "";
-  } catch {
-    return "";
-  }
-}
 
 // Mostra a foto (ou a inicial do nome) em todos os círculos da conta
 function renderUser() {
   const user  = getLoggedUser();
-  const photo = getUserPhoto(user);
+  const photo = store.get(photoKey(user)) || "";
   const initial = (user.name.trim()[0] || "U").toUpperCase();
 
   document.querySelectorAll(".user-avatar").forEach((avatar) => {
@@ -228,11 +187,7 @@ function showPhotoError(text) {
 // Sair: esquece quem entrou e volta para a tela de login.
 function logout(event) {
   if (event) event.preventDefault();
-  try {
-    localStorage.removeItem("contaLogada");
-  } catch {
-    // segue para o login mesmo assim
-  }
+  store.remove("contaLogada");
   window.location.href = "../Login/index.html";
 }
 
@@ -253,7 +208,7 @@ if (userButton && userMenu) {
 
     try {
       const photo = await resizeUserPhoto(file);
-      localStorage.setItem(photoKey(getLoggedUser()), photo);
+      if (!store.set(photoKey(getLoggedUser()), photo)) throw new Error("sem espaço");
       renderUser();
       setUserMenuOpen(false);
     } catch {
@@ -306,8 +261,8 @@ if (HTMLScriptElement.supports && HTMLScriptElement.supports("speculationrules")
 // Uma tela preparada antes (ou que voltou pelo botão "Voltar") pode
 // estar com o tema, o menu ou a foto de antes: atualiza ao aparecer.
 function refreshSharedLayout() {
-  applyTheme(getSavedTheme() || (prefersDark ? "dark" : "light"));
-  setMenuCollapsed(getSavedCollapsed());
+  applyTheme(savedTheme());
+  setMenuCollapsed(savedCollapsed());
   setMenuOpen(false);
   if (userButton && userMenu) {
     renderUser();

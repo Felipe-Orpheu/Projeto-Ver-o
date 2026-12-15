@@ -7,9 +7,9 @@
   <title>Conversas · LinkOn Chatbot</title>
   <!-- Layout comum a todas as telas (cores, menu, topo) + estilos só desta tela -->
   <!-- Aplica o modo escuro antes de a tela aparecer (evita piscar branco) -->
-  <script src="../Compartilhado/tema-inicial.js"></script>
-  <link rel="stylesheet" href="../Compartilhado/layout.css">
-  <link rel="stylesheet" href="../Compartilhado/perfil-contato.css">
+  <script src="../../Compartilhado/Scripts/tema-inicial.js"></script>
+  <link rel="stylesheet" href="../../Compartilhado/Estilos/layout.css">
+  <link rel="stylesheet" href="../../Compartilhado/Estilos/perfil-contato.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -52,7 +52,7 @@
 
     <!-- Botão que recolhe o menu (fica só com os ícones) ou expande de novo.
          Fica na parte de baixo do menu e só aparece no computador
-         (ver ../Compartilhado/layout.js) -->
+         (ver ../../Compartilhado/Scripts/layout.js) -->
     <button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Recolher menu" title="Recolher menu">
       <!-- Seta para a esquerda; vira para a direita com o menu recolhido -->
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg>
@@ -60,7 +60,7 @@
     </button>
 
     <!-- Usuário que está usando a plataforma: foto (ou inicial) e nome.
-         Clicar abre a caixinha da conta, ao lado (ver ../Compartilhado/layout.js) -->
+         Clicar abre a caixinha da conta, ao lado (ver ../../Compartilhado/Scripts/layout.js) -->
     <button type="button" class="user-button" id="user-button" aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu" title="Sua conta">
       <span class="user-avatar" aria-hidden="true"><img alt="" hidden><span class="user-initial">U</span></span>
       <span class="nav-label user-button-name" id="user-button-name">Usuário</span>
@@ -110,7 +110,7 @@
     <!-- Título da tela, à esquerda, na mesma altura do botão de tema -->
     <h1 class="topbar-title">Conversas</h1>
     <div class="actions">
-      <!-- Botão que troca entre modo claro e escuro (ver ../Compartilhado/layout.js) -->
+      <!-- Botão que troca entre modo claro e escuro (ver ../../Compartilhado/Scripts/layout.js) -->
       <button type="button" class="theme-toggle" id="theme-toggle">
         <!-- Ícone de lua (aparece no modo claro) -->
         <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
@@ -319,7 +319,7 @@
 
     <!-- ===== PERFIL DO CONTATO =====
          Aberto ao clicar no nome em cima da conversa. O conteúdo é
-         montado por ../Compartilhado/perfil-contato.js -->
+         montado por ../../Compartilhado/Scripts/perfil-contato.js -->
     <aside class="contact-panel" id="contact-panel" aria-label="Perfil do contato" hidden></aside>
 
     </div>
@@ -327,20 +327,21 @@
 
   </div>
 
-  <script src="../Compartilhado/auto-refresh.js"></script>
-  <script src="../Compartilhado/layout.js"></script>
+  <script src="../../Compartilhado/Scripts/util.js"></script>
+  <script src="../../Compartilhado/Scripts/auto-refresh.js"></script>
+  <script src="../../Compartilhado/Scripts/layout.js"></script>
   <!-- Etiquetas, contatos (perfis) e o painel de perfil, usados também pela tela Contatos -->
-  <script src="../Compartilhado/etiquetas.js"></script>
-  <script src="../Compartilhado/contatos.js"></script>
-  <script src="../Compartilhado/perfil-contato.js"></script>
+  <script src="../../Compartilhado/Scripts/etiquetas.js"></script>
+  <script src="../../Compartilhado/Scripts/contatos.js"></script>
+  <script src="../../Compartilhado/Scripts/perfil-contato.js"></script>
   <!-- Contatos e conversas de exemplo (fake), só para ver a tela funcionando.
        Para tirar: apague estas três linhas e os arquivos contatos-exemplo.js,
        etiquetas-exemplo.js e dados-exemplo.js -->
-  <script src="../Compartilhado/contatos-exemplo.js"></script>
-  <script src="../Compartilhado/etiquetas-exemplo.js"></script>
+  <script src="../../Compartilhado/Dados-exemplo/contatos-exemplo.js"></script>
+  <script src="../../Compartilhado/Dados-exemplo/etiquetas-exemplo.js"></script>
   <script src="dados-exemplo.js"></script>
-  <!-- Lista completa de emojis usada pelo painel de emojis -->
-  <script src="emojis-dados.js"></script>
+  <!-- A lista de emojis (emojis-dados.js) não entra aqui: o script.js
+       só baixa ela quando o painel de emojis é aberto -->
   <script src="script.js"></script>
 </body>
 </html>

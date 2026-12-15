@@ -47,24 +47,11 @@ window.Tags = (function () {
   }
 
   function read() {
-    if (cache) return cache;
-    try {
-      const saved = JSON.parse(localStorage.getItem(KEY));
-      if (Array.isArray(saved)) return (cache = saved.map(clean));
-    } catch {
-      // sem localStorage ou dado estragado: usa os exemplos
-    }
-    return (cache = (window.exampleTags || []).map(clean));
+    if (!cache) cache = store.getList(KEY, window.exampleTags).map(clean);
+    return cache;
   }
 
-  function write() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(cache));
-      return true;
-    } catch {
-      return false;
-    }
-  }
+  const write = () => store.setJSON(KEY, cache);
 
   // Id novo: nunca repete o de uma etiqueta excluída (senão um contato
   // que tinha a etiqueta antiga ganharia a nova sem ninguém escolher)

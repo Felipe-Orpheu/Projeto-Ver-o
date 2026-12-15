@@ -50,30 +50,11 @@ window.addEventListener("popstate", () => {
 // ---------------------------------------------------------
 // 2. USUÁRIOS GUARDADOS NO NAVEGADOR
 // Sem nada salvo ainda, usa os exemplos de dados-exemplo.js.
-// O try/catch evita erro se o navegador bloquear o localStorage.
 // ---------------------------------------------------------
 const USERS_KEY = "usuarios";
+const saveUsers = () => store.setJSON(USERS_KEY, users);
 
-function loadUsers() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(USERS_KEY));
-    if (Array.isArray(saved)) return saved;
-  } catch {
-    // sem localStorage ou dado estragado: usa os exemplos
-  }
-  return (window.exampleUsers || []).map((user) => ({ ...user }));
-}
-
-function saveUsers() {
-  try {
-    localStorage.setItem(USERS_KEY, JSON.stringify(users));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-let users = loadUsers();
+let users = store.getList(USERS_KEY, window.exampleUsers);
 
 
 // ---------------------------------------------------------
@@ -83,10 +64,6 @@ const usersList  = document.getElementById("users-list");
 const usersEmpty = document.getElementById("users-empty");
 const userSearch = document.getElementById("user-search");
 
-// Tira acentos e maiúsculas, para "joao" achar "João"
-function normalizeText(text) {
-  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-}
 
 // Nome do departamento do usuário, ou "" se não tiver (ou se foi excluído)
 function departmentName(user) {
@@ -189,10 +166,6 @@ function validatePassword(password, confirm) {
   return ["", ""];
 }
 
-function showError(input, message) {
-  document.getElementById(input.id + "-error").textContent = message;
-  input.classList.toggle("invalid", Boolean(message));
-}
 
 
 // ---------------------------------------------------------
@@ -257,7 +230,7 @@ function openUserModal(id) {
   editingId = id;
 
   userForm.reset();
-  allInputs.forEach((input) => showError(input, ""));
+  allInputs.forEach((input) => showFieldError(input, ""));
   setPasswordVisible(false);
   setConfirmVisible(false);
 
@@ -288,7 +261,7 @@ modal.addEventListener("click", (event) => {
 
 // Apaga o erro assim que a pessoa volta a digitar
 allInputs.forEach((input) => {
-  input.addEventListener("input", () => showError(input, ""));
+  input.addEventListener("input", () => showFieldError(input, ""));
 });
 
 function setPasswordVisible(isVisible) {
@@ -335,7 +308,7 @@ userForm.addEventListener("submit", (event) => {
     [passwordInput, passwordError,                    "senha"],
     [confirmInput,  confirmError,                     "senha"],
   ];
-  errors.forEach(([input, message]) => showError(input, message));
+  errors.forEach(([input, message]) => showFieldError(input, message));
 
   // Com erro: abre a aba do primeiro campo errado e põe o cursor nele
   const firstError = errors.find(([, message]) => message);
@@ -389,26 +362,9 @@ function showToast(text, type = "success") {
 // ---------------------------------------------------------
 const DEPARTMENTS_KEY = "departamentos";
 
-function loadDepartments() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(DEPARTMENTS_KEY));
-    if (Array.isArray(saved)) return saved;
-  } catch {
-    // sem localStorage ou dado estragado: usa os exemplos
-  }
-  return (window.exampleDepartments || []).map((department) => ({ ...department }));
-}
+const saveDepartments = () => store.setJSON(DEPARTMENTS_KEY, departments);
 
-function saveDepartments() {
-  try {
-    localStorage.setItem(DEPARTMENTS_KEY, JSON.stringify(departments));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-let departments = loadDepartments();
+let departments = store.getList(DEPARTMENTS_KEY, window.exampleDepartments);
 
 // --- Lista (com busca) ---
 const departmentsList   = document.getElementById("departments-list");
@@ -501,7 +457,7 @@ function openDepartmentModal(id = null) {
   editingDepartmentId = department ? department.id : null;
 
   departmentForm.reset();
-  departmentInputs.forEach((input) => showError(input, ""));
+  departmentInputs.forEach((input) => showFieldError(input, ""));
   setDepartmentConfirmVisible(false);
 
   if (department) {
@@ -536,7 +492,7 @@ departmentModal.addEventListener("click", (event) => {
 
 // Apaga o erro assim que a pessoa volta a digitar
 departmentInputs.forEach((input) => {
-  input.addEventListener("input", () => showError(input, ""));
+  input.addEventListener("input", () => showFieldError(input, ""));
 });
 
 // Grava (ou avisa que não deu) e atualiza a lista
@@ -555,7 +511,7 @@ departmentForm.addEventListener("submit", (event) => {
   const name        = departmentNameInput.value.trim();
   const description = departmentDescInput.value.trim();
   const nameError   = validateDepartmentName(name, editingDepartmentId);
-  showError(departmentNameInput, nameError);
+  showFieldError(departmentNameInput, nameError);
   if (nameError) {
     departmentNameInput.focus();
     return;
@@ -604,7 +560,7 @@ document.getElementById("department-confirm-yes").addEventListener("click", () =
 // ---------------------------------------------------------
 // 8. ETIQUETAS
 // Mesma ideia dos departamentos (lista, busca e uma janela), mas os
-// dados ficam em ../Compartilhado/etiquetas.js, porque o perfil dos
+// dados ficam em ../../Compartilhado/Scripts/etiquetas.js, porque o perfil dos
 // contatos (telas Conversas e Contatos) também usa as etiquetas.
 // ---------------------------------------------------------
 const tagsList   = document.getElementById("tags-list");
@@ -700,7 +656,7 @@ function renderTagPreview() {
 }
 
 tagNameInput.addEventListener("input", () => {
-  showError(tagNameInput, "");
+  showFieldError(tagNameInput, "");
   renderTagPreview();
 });
 tagColors.addEventListener("change", renderTagPreview);
@@ -717,7 +673,7 @@ function openTagModal(id = null) {
   editingTagId = tag ? tag.id : null;
 
   tagForm.reset();
-  showError(tagNameInput, "");
+  showFieldError(tagNameInput, "");
   setTagConfirmVisible(false);
 
   if (tag) {
@@ -760,7 +716,7 @@ tagForm.addEventListener("submit", (event) => {
   event.preventDefault(); // não recarrega a página
   const name = tagNameInput.value.trim();
   const nameError = Tags.validateName(name, editingTagId);
-  showError(tagNameInput, nameError);
+  showFieldError(tagNameInput, nameError);
   if (nameError) {
     tagNameInput.focus();
     return;
@@ -790,7 +746,7 @@ document.getElementById("tag-confirm-no").addEventListener("click", () => {
 document.getElementById("tag-confirm-yes").addEventListener("click", () => {
   // TODO (servidor): excluir no servidor e tirar a etiqueta dos contatos.
   // Aqui no navegador, os contatos só deixam de mostrar a etiqueta
-  // excluída (ver Contacts.tagsOf em ../Compartilhado/contatos.js).
+  // excluída (ver Contacts.tagsOf em ../../Compartilhado/Scripts/contatos.js).
   finishTagChange(Tags.remove(editingTagId), "Etiqueta excluída.");
 });
 
