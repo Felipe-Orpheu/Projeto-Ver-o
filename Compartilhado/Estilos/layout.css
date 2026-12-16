@@ -39,6 +39,40 @@
   box-sizing: border-box; /* a largura passa a incluir borda e espaçamento interno */
 }
 
+/* O fundo fica na tag <html> também: assim, enquanto a tela carrega,
+   o navegador já pinta a cor do tema em vez de branco.
+   O color-scheme deixa barras de rolagem e campos no tema certo. */
+html {
+  background: var(--fundo);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Troca de tela suave (Início → Conversas → Configurações):
+   o navegador faz um esmaecer rápido em vez de piscar.
+   O menu lateral tem nome próprio, então fica parado na troca.
+   Navegadores sem suporte simplesmente ignoram. */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-group(root) {
+  animation-duration: 0.15s;
+}
+
+.sidebar {
+  view-transition-name: sidebar;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -644,4 +678,31 @@ h1 {
   .stats {
     grid-template-columns: 1fr;
   }
+}
+
+/* =========================================================
+   ETIQUETA (bolinha com o nome, na cor da etiqueta)
+   A cor vem de --tag-cor, posta pelo Tags.paint() (etiquetas.js).
+   Usada em Configurações → Etiquetas, Contatos e no perfil.
+   ========================================================= */
+.tag-chip {
+  --tag-cor: var(--verde);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 9px;
+  background: color-mix(in srgb, var(--tag-cor) 14%, transparent);
+  color: var(--tag-cor);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* No tema escuro, o texto fica mais claro para dar para ler */
+:root[data-theme="dark"] .tag-chip {
+  background: color-mix(in srgb, var(--tag-cor) 24%, transparent);
+  color: color-mix(in srgb, var(--tag-cor) 55%, #ffffff);
 }

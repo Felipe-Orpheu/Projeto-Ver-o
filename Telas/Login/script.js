@@ -52,20 +52,10 @@ function validatePassword(password) {
 
 
 // ---------------------------------------------------------
-// 4. MOSTRAR O ERRO EMBAIXO DO CAMPO
-// Cada campo tem um <small> com o id "<id-do-campo>-error".
+// 4. MENSAGENS
+// O erro embaixo de cada campo é mostrado por showFieldError
+// (ver ../../Compartilhado/Scripts/util.js).
 // ---------------------------------------------------------
-function showError(input, message) {
-  const errorText = document.getElementById(input.id + "-error");
-  errorText.textContent = message;
-
-  // Se tem mensagem, pinta a borda de vermelho; se não, tira o vermelho
-  if (message) {
-    input.classList.add("invalid");
-  } else {
-    input.classList.remove("invalid");
-  }
-}
 
 // Mostra a mensagem geral do formulário (verde = sucesso, vermelho = falha)
 function showMessage(element, text, type) {
@@ -74,9 +64,9 @@ function showMessage(element, text, type) {
 }
 
 // Apaga o erro assim que a pessoa volta a digitar
-emailInput.addEventListener("input", () => showError(emailInput, ""));
-passwordInput.addEventListener("input", () => showError(passwordInput, ""));
-forgotEmail.addEventListener("input", () => showError(forgotEmail, ""));
+emailInput.addEventListener("input", () => showFieldError(emailInput, ""));
+passwordInput.addEventListener("input", () => showFieldError(passwordInput, ""));
+forgotEmail.addEventListener("input", () => showFieldError(forgotEmail, ""));
 
 
 // ---------------------------------------------------------
@@ -84,13 +74,9 @@ forgotEmail.addEventListener("input", () => showError(forgotEmail, ""));
 // Trocar o type do campo de "password" para "text" revela a senha.
 // ---------------------------------------------------------
 togglePassword.addEventListener("click", () => {
-  if (passwordInput.type === "password") {
-    passwordInput.type = "text";
-    togglePassword.textContent = "Ocultar";
-  } else {
-    passwordInput.type = "password";
-    togglePassword.textContent = "Mostrar";
-  }
+  const show = passwordInput.type === "password";
+  passwordInput.type = show ? "text" : "password";
+  togglePassword.textContent = show ? "Ocultar" : "Mostrar";
 });
 
 
@@ -99,7 +85,7 @@ togglePassword.addEventListener("click", () => {
 // O localStorage guarda dados no navegador mesmo depois de fechar a página.
 // Guardamos SOMENTE o e-mail — nunca a senha!
 // ---------------------------------------------------------
-const savedEmail = localStorage.getItem("rememberedEmail");
+const savedEmail = store.get("rememberedEmail");
 
 if (savedEmail) {
   emailInput.value = savedEmail;
@@ -121,8 +107,8 @@ loginForm.addEventListener("submit", (event) => {
   // Valida os dois campos e mostra os erros (se houver)
   const emailError = validateEmail(email);
   const passwordError = validatePassword(password);
-  showError(emailInput, emailError);
-  showError(passwordInput, passwordError);
+  showFieldError(emailInput, emailError);
+  showFieldError(passwordInput, passwordError);
 
   // Se algum campo tem erro, para por aqui
   if (emailError || passwordError) return;
@@ -138,15 +124,12 @@ loginForm.addEventListener("submit", (event) => {
       showMessage(loginMessage, "Login realizado com sucesso!", "success");
 
       // Salva ou apaga o e-mail, conforme a caixinha "Lembrar de mim"
-      if (rememberMe.checked) {
-        localStorage.setItem("rememberedEmail", email);
-      } else {
-        localStorage.removeItem("rememberedEmail");
-      }
+      if (rememberMe.checked) store.set("rememberedEmail", email);
+      else store.remove("rememberedEmail");
 
       // Guarda quem entrou, para o nome e a foto aparecerem no fim do
-      // menu lateral (ver ../Compartilhado/layout.js). Nunca a senha!
-      localStorage.setItem("contaLogada", JSON.stringify({ name: TEST_USER.name, email: TEST_USER.email }));
+      // menu lateral (ver ../../Compartilhado/Scripts/layout.js). Nunca a senha!
+      store.setJSON("contaLogada", { name: TEST_USER.name, email: TEST_USER.email });
 
       // Leva o usuário para a tela inicial (pasta Inicio), após 0,6 segundo
       // para dar tempo de ler a mensagem de sucesso
@@ -190,7 +173,7 @@ forgotForm.addEventListener("submit", (event) => {
 
   const email = forgotEmail.value.trim();
   const emailError = validateEmail(email);
-  showError(forgotEmail, emailError);
+  showFieldError(forgotEmail, emailError);
   if (emailError) return;
 
   // A mensagem não diz se o e-mail existe ou não — isso protege as contas

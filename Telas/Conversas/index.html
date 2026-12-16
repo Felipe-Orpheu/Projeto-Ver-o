@@ -6,7 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Conversas · LinkOn Chatbot</title>
   <!-- Layout comum a todas as telas (cores, menu, topo) + estilos só desta tela -->
-  <link rel="stylesheet" href="../Compartilhado/layout.css">
+  <!-- Aplica o modo escuro antes de a tela aparecer (evita piscar branco) -->
+  <script src="../../Compartilhado/Scripts/tema-inicial.js"></script>
+  <link rel="stylesheet" href="../../Compartilhado/Estilos/layout.css">
+  <link rel="stylesheet" href="../../Compartilhado/Estilos/perfil-contato.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -41,15 +44,15 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg>
         <span class="nav-label">Chatbots</span> <small>Em breve</small>
       </span>
-      <span class="nav-item disabled" title="Contatos (em breve)">
+      <a href="../Contatos/index.html" class="nav-item" title="Contatos">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
-        <span class="nav-label">Contatos</span> <small>Em breve</small>
-      </span>
+        <span class="nav-label">Contatos</span>
+      </a>
     </nav>
 
     <!-- Botão que recolhe o menu (fica só com os ícones) ou expande de novo.
          Fica na parte de baixo do menu e só aparece no computador
-         (ver ../Compartilhado/layout.js) -->
+         (ver ../../Compartilhado/Scripts/layout.js) -->
     <button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Recolher menu" title="Recolher menu">
       <!-- Seta para a esquerda; vira para a direita com o menu recolhido -->
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg>
@@ -57,7 +60,7 @@
     </button>
 
     <!-- Usuário que está usando a plataforma: foto (ou inicial) e nome.
-         Clicar abre a caixinha da conta, ao lado (ver ../Compartilhado/layout.js) -->
+         Clicar abre a caixinha da conta, ao lado (ver ../../Compartilhado/Scripts/layout.js) -->
     <button type="button" class="user-button" id="user-button" aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu" title="Sua conta">
       <span class="user-avatar" aria-hidden="true"><img alt="" hidden><span class="user-initial">U</span></span>
       <span class="nav-label user-button-name" id="user-button-name">Usuário</span>
@@ -107,7 +110,7 @@
     <!-- Título da tela, à esquerda, na mesma altura do botão de tema -->
     <h1 class="topbar-title">Conversas</h1>
     <div class="actions">
-      <!-- Botão que troca entre modo claro e escuro (ver ../Compartilhado/layout.js) -->
+      <!-- Botão que troca entre modo claro e escuro (ver ../../Compartilhado/Scripts/layout.js) -->
       <button type="button" class="theme-toggle" id="theme-toggle">
         <!-- Ícone de lua (aparece no modo claro) -->
         <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
@@ -129,7 +132,8 @@
        quando uma conversa é aberta (no celular, troca a lista pela conversa). -->
   <main class="content chat-page" id="chat-page">
 
-    <div class="chat-layout">
+    <!-- A classe "profile-open" é posta pelo script.js quando o perfil do contato está aberto -->
+    <div class="chat-layout" id="chat-layout">
 
     <!-- ===== LATERAL ESQUERDA: ABAS E LISTA DE CONVERSAS ===== -->
     <section class="conversations">
@@ -198,28 +202,37 @@
           <button type="button" class="chat-back" id="chat-back" aria-label="Voltar para a lista de conversas">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
           </button>
-          <span class="conversation-avatar" id="chat-avatar"></span>
-          <div class="chat-title">
-            <strong id="chat-name"></strong>
-            <span id="chat-status"></span>
-          </div>
+          <!-- Bolinha + nome do contato: clicar abre o perfil dele, à direita
+               (ver script.js, seção 10). Em grupos fica desligado. -->
+          <button type="button" class="chat-contact" id="chat-contact" aria-controls="contact-panel" aria-expanded="false">
+            <span class="conversation-avatar" id="chat-avatar"></span>
+            <span class="chat-title">
+              <strong id="chat-name"></strong>
+              <span id="chat-status"></span>
+            </span>
+          </button>
 
           <!-- Botão "Encerrar atendimento", na outra ponta do cabeçalho.
-               Aparece em todas as conversas, menos nas já fechadas. Pede confirmação e passa a
-               conversa para a aba Fechados (ver script.js). -->
+               Aparece em todas as conversas, menos nas já fechadas. Pede o motivo do
+               encerramento e passa a conversa para a aba Fechados (ver script.js). -->
           <div class="close-chat" id="close-chat" hidden>
             <button type="button" class="close-chat-button" id="close-chat-button" title="Encerrar atendimento" aria-haspopup="dialog" aria-expanded="false" aria-controls="close-chat-confirm">
               <!-- Ícone: visto dentro de um círculo -->
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></svg>
               Encerrar atendimento
             </button>
-            <!-- Caixinha de confirmação, abaixo do botão -->
-            <div class="close-chat-confirm" id="close-chat-confirm" role="dialog" aria-label="Confirmar encerramento" hidden>
-              <p>Encerrar este atendimento? A conversa vai para a aba <strong>Fechados</strong>.</p>
-              <div class="close-chat-actions">
-                <button type="button" class="close-chat-cancel" id="close-chat-cancel">Cancelar</button>
-                <button type="button" class="close-chat-ok" id="close-chat-ok">Encerrar</button>
-              </div>
+            <!-- Caixinha com o motivo do encerramento, abaixo do botão.
+                 A lista de motivos é montada pelo script.js, com os motivos
+                 criados em Configurações → Motivos de encerramento. -->
+            <div class="close-chat-confirm" id="close-chat-confirm" role="dialog" aria-labelledby="close-chat-title" hidden>
+              <form id="close-chat-form" novalidate>
+                <p class="close-chat-title" id="close-chat-title">Motivos de fechamento</p>
+                <div class="close-chat-reasons" id="close-chat-reasons" role="radiogroup" aria-labelledby="close-chat-title"></div>
+                <div class="close-chat-actions">
+                  <button type="button" class="close-chat-cancel" id="close-chat-cancel">Cancelar</button>
+                  <button type="submit" class="close-chat-ok" id="close-chat-ok" disabled>Encerrar</button>
+                </div>
+              </form>
             </div>
           </div>
         </header>
@@ -309,18 +322,33 @@
 
     </section>
 
+    <!-- ===== PERFIL DO CONTATO =====
+         Aberto ao clicar no nome em cima da conversa. O conteúdo é
+         montado por ../../Compartilhado/Scripts/perfil-contato.js -->
+    <aside class="contact-panel" id="contact-panel" aria-label="Perfil do contato" hidden></aside>
+
     </div>
   </main>
 
   </div>
 
-  <script src="../Compartilhado/auto-refresh.js"></script>
-  <script src="../Compartilhado/layout.js"></script>
-  <!-- Conversas de exemplo (fake), só para ver a tela funcionando.
-       Para tirar: apague esta linha e o arquivo dados-exemplo.js -->
+  <script src="../../Compartilhado/Scripts/util.js"></script>
+  <script src="../../Compartilhado/Scripts/auto-refresh.js"></script>
+  <script src="../../Compartilhado/Scripts/layout.js"></script>
+  <!-- Etiquetas, contatos (perfis) e o painel de perfil, usados também pela tela Contatos -->
+  <script src="../../Compartilhado/Scripts/etiquetas.js"></script>
+  <script src="../../Compartilhado/Scripts/contatos.js"></script>
+  <script src="../../Compartilhado/Scripts/perfil-contato.js"></script>
+  <!-- Motivos de encerramento (criados em Configurações) -->
+  <script src="../../Compartilhado/Scripts/motivos.js"></script>
+  <!-- Contatos e conversas de exemplo (fake), só para ver a tela funcionando.
+       Para tirar: apague estas três linhas e os arquivos contatos-exemplo.js,
+       etiquetas-exemplo.js e dados-exemplo.js -->
+  <script src="../../Compartilhado/Dados-exemplo/contatos-exemplo.js"></script>
+  <script src="../../Compartilhado/Dados-exemplo/etiquetas-exemplo.js"></script>
   <script src="dados-exemplo.js"></script>
-  <!-- Lista completa de emojis usada pelo painel de emojis -->
-  <script src="emojis-dados.js"></script>
+  <!-- A lista de emojis (emojis-dados.js) não entra aqui: o script.js
+       só baixa ela quando o painel de emojis é aberto -->
   <script src="script.js"></script>
 </body>
 </html>
