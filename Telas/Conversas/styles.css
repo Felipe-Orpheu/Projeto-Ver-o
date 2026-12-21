@@ -1,6 +1,6 @@
 /* =========================================================
    CONVERSAS — estilos só desta tela.
-   Cores, menu, topo e títulos ficam em ../Compartilhado/layout.css
+   Cores, menu, topo e títulos ficam em ../../Compartilhado/Estilos/layout.css
    ========================================================= */
 
 
@@ -26,6 +26,60 @@
   display: grid;
   grid-template-columns: 360px 1fr;
   gap: 12px;
+  position: relative; /* o perfil, em telas médias, se posiciona a partir daqui */
+}
+
+/* Com o perfil do contato aberto: terceira coluna à direita */
+.chat-layout.profile-open {
+  grid-template-columns: 360px 1fr 320px;
+}
+
+/* Telas médias: não cabem três colunas, o perfil fica por cima da conversa */
+@media (max-width: 1199px) {
+  .chat-layout.profile-open {
+    grid-template-columns: 360px 1fr;
+  }
+
+  .chat-layout .contact-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 8;
+    width: min(340px, 100%);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+  }
+}
+
+/* Botão com a bolinha e o nome em cima da conversa: abre o perfil */
+.chat-contact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin: -4px -6px;
+  padding: 4px 10px 4px 6px;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-contact:hover:not(:disabled),
+.chat-contact[aria-expanded="true"] {
+  background: var(--fundo);
+}
+
+.chat-contact:focus-visible {
+  outline: 2px solid var(--verde);
+}
+
+/* Grupos não têm perfil: fica como texto normal */
+.chat-contact:disabled {
+  cursor: default;
 }
 
 /* Os dois cartões (lista e conversa) */
@@ -438,8 +492,8 @@
   top: calc(100% + 8px);
   right: 0;
   z-index: 6;
-  width: 260px;
-  padding: 12px;
+  width: 280px;
+  padding: 14px;
   background: var(--branco);
   border: 1px solid var(--borda);
   border-radius: 10px;
@@ -455,9 +509,51 @@
   display: none;
 }
 
-.close-chat-confirm p {
-  margin: 0 0 12px;
-  line-height: 1.4;
+/* Título "Motivos de fechamento", em cima da lista */
+.close-chat-title {
+  margin: 0 0 8px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* Lista de motivos (um por linha).
+   O cartão da conversa corta o que passa da borda (overflow: hidden),
+   então, com muitos motivos, a lista ganha rolagem em vez de sumir
+   por baixo: assim todos os motivos ficam ao alcance. */
+.close-chat-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: max(120px, calc(100vh - 320px));
+  overflow-y: auto;
+  overscroll-behavior: contain; /* rolar a lista não rola a conversa atrás */
+}
+
+.close-chat-reason {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.close-chat-reason:hover {
+  background: var(--fundo);
+}
+
+.close-chat-reason:has(input:checked) {
+  background: var(--verde-claro);
+  color: var(--verde);
+}
+
+.close-chat-reason input {
+  margin: 0;
+  accent-color: var(--verde);
+}
+
+.close-chat-actions {
+  margin-top: 12px;
 }
 
 .close-chat-actions {
@@ -497,8 +593,13 @@
   color: #0f1115; /* verde claro no escuro: texto escuro para contraste */
 }
 
-.close-chat-ok:hover {
+.close-chat-ok:hover:not(:disabled) {
   filter: brightness(0.95);
+}
+
+.close-chat-ok:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* Celular: só o ícone, para caber ao lado do nome */
@@ -1193,6 +1294,27 @@
   display: none;
 }
 
+/* Categorias fora da área visível não são desenhadas até a pessoa rolar
+   até elas: são quase 2 mil emojis coloridos, e desenhar todos de uma
+   vez deixava o painel lento para abrir. A altura de cada uma é
+   calculada no script.js (containIntrinsicSize). */
+.emoji-section-lazy {
+  content-visibility: auto;
+}
+
+/* O painel desenhado por um instante, invisível e atrás da página,
+   para abrir rápido depois (ver warmUpEmojiImages) */
+.emoji-panel.emoji-warmup {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: auto;
+  right: auto;
+  z-index: -1;
+  opacity: 0.01;
+  pointer-events: none;
+}
+
 /* Nome do grupo ("Recentes", "Smileys e pessoas"...) */
 .emoji-group-title {
   margin: 0;
@@ -1291,8 +1413,15 @@
     padding: 4px 12px 12px;
   }
 
-  .chat-layout {
+  .chat-layout,
+  .chat-layout.profile-open {
     grid-template-columns: 1fr;
+  }
+
+  /* Perfil do contato: ocupa a tela toda, por cima da conversa */
+  .chat-layout .contact-panel {
+    width: 100%;
+    box-shadow: none;
   }
 
   .chat {

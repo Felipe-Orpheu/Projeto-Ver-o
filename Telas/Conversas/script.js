@@ -3,7 +3,7 @@
 // Na lateral esquerda: abas Ativos, Pendentes e Grupos, e as outras
 // (Fechados...) no botão ⋮; cada uma com a sua lista de conversas.
 // No resto da tela: a conversa aberta, com as mensagens.
-// Tema e menu ficam em ../Compartilhado/layout.js
+// Tema e menu ficam em ../../Compartilhado/Scripts/layout.js
 // =========================================================
 
 
@@ -16,6 +16,7 @@
 // Cada conversa da lista deve ter este formato:
 //   {
 //     name: "Maria Souza",
+//     phone: "(11) 91234-5678", // liga a conversa ao perfil do contato (ver seção 10)
 //     lastMessage: "Obrigada!",
 //     time: "14:32",
 //     unread: 2,                // mensagens não lidas; 0 não mostra a bolinha
@@ -55,9 +56,27 @@ function renderCounts() {
   }
 }
 
-// Primeira letra do nome, para a bolinha
-function initialOf(name) {
-  return name.trim().charAt(0).toUpperCase();
+// Contato (perfil) da conversa. Grupos não têm perfil.
+// Na primeira vez, acha o contato pelo telefone (ou cria um novo)
+// e guarda o id dele na conversa (ver ../../Compartilhado/Scripts/contatos.js).
+function isGroup(conversation) {
+  return conversations.groups.includes(conversation);
+}
+
+function contactOf(conversation) {
+  if (isGroup(conversation)) return null;
+  let contact = conversation.contactId ? Contacts.get(conversation.contactId) : null;
+  if (!contact) {
+    contact = Contacts.ensure({ name: conversation.name, phone: conversation.phone });
+    conversation.contactId = contact.id;
+  }
+  return contact;
+}
+
+// Nome mostrado: o do perfil (se foi editado lá, muda aqui também)
+function displayName(conversation) {
+  const contact = contactOf(conversation);
+  return contact ? contact.name : conversation.name;
 }
 
 
@@ -86,7 +105,7 @@ function renderList() {
   const visible = items
     .map((conversation, index) => ({ conversation, index }))
     .filter(({ conversation }) =>
-      normalizeSearch(`${conversation.name} ${conversation.lastMessage || ""}`).includes(query));
+      normalizeSearch(`${displayName(conversation)} ${conversation.lastMessage || ""}`).includes(query));
 
   // Aba vazia (ou pesquisa sem resultado): mostra o aviso no lugar da lista
   if (visible.length === 0) {
@@ -109,12 +128,14 @@ function renderList() {
 
     const avatar = document.createElement("span");
     avatar.className = "conversation-avatar";
-    avatar.textContent = initialOf(conversation.name);
+    const shownName = displayName(conversation);
+    // Foto do contato (ou a inicial). Grupo: sempre a inicial.
+    Contacts.fillAvatar(avatar, contactOf(conversation) || { name: shownName });
 
     const text = document.createElement("div");
     text.className = "conversation-text";
     const name = document.createElement("strong");
-    name.textContent = conversation.name;
+    name.textContent = shownName;
     const message = document.createElement("span");
     message.textContent = conversation.lastMessage || "";
     text.append(name, message);
@@ -138,7 +159,7 @@ function renderList() {
 
 // A lista é filtrada enquanto a pessoa digita. O texto também vai para
 // o endereço da página (?busca=), para não sumir quando a página
-// recarregar sozinha (ver ../Compartilhado/auto-refresh.js).
+// recarregar sozinha (ver ../../Compartilhado/Scripts/auto-refresh.js).
 searchInput.addEventListener("input", () => {
   renderList();
   const url = new URL(location.href);
@@ -293,9 +314,7 @@ function openConversation(conversation) {
   openedConversation = conversation;
   conversation.unread = 0;
 
-  document.getElementById("chat-avatar").textContent = initialOf(conversation.name);
-  document.getElementById("chat-name").textContent   = conversation.name;
-  document.getElementById("chat-status").textContent = TABS[currentTab].name;
+  renderChatHeader();
   closeChat.hidden = currentTab === "closed"; // a fechada já está encerrada
   setCloseConfirmOpen(false);
 
@@ -305,10 +324,34 @@ function openConversation(conversation) {
   renderMessages(conversation);
   renderList(); // destaca a conversa aberta e tira a bolinha de não lidas
   resetComposer();
+  // Perfil aberto: passa a mostrar o contato desta conversa (grupo não tem: fecha)
+  if (isProfileOpen()) {
+    if (contactOf(conversation)) showProfile(conversation);
+    else setProfileOpen(false);
+  }
   if (!composer.hidden && !composerInput.disabled) composerInput.focus(); // já dá para começar a escrever
 }
 
+// Nome e bolinha em cima da conversa. Clicar neles abre o perfil.
+const chatContact = document.getElementById("chat-contact");
+
+function renderChatHeader() {
+  const conversation = openedConversation;
+  if (!conversation) return;
+  const name = displayName(conversation);
+  const hasProfile = Boolean(contactOf(conversation));
+  Contacts.fillAvatar(document.getElementById("chat-avatar"), contactOf(conversation) || { name });
+  document.getElementById("chat-name").textContent   = name;
+  // Conversa fechada mostra também o motivo do encerramento
+  const reason = currentTab === "closed" && conversation.closeReason;
+  document.getElementById("chat-status").textContent =
+    reason ? `${TABS[currentTab].name} · ${reason}` : TABS[currentTab].name;
+  chatContact.disabled = !hasProfile;
+  chatContact.title = hasProfile ? "Ver perfil do contato" : "";
+}
+
 function closeConversation() {
+  setProfileOpen(false);
   openedConversation = null;
   placeholder.hidden = false;
   chatWindow.hidden  = true;
@@ -321,24 +364,65 @@ document.getElementById("chat-back").addEventListener("click", closeConversation
 
 // ----- Encerrar atendimento (todas as abas, menos Fechados) -----
 // O botão fica na ponta direita do cabeçalho da conversa. Clicar abre
-// uma caixinha de confirmação; confirmando, a conversa sai da aba atual,
-// vai para o topo de Fechados, a tela muda para a aba Fechados e a
-// conversa continua aberta (já sem o campo para escrever).
+// uma caixinha para escolher o MOTIVO do encerramento; confirmando, a
+// conversa guarda o motivo, sai da aba atual, vai para o topo de
+// Fechados, a tela muda para a aba Fechados e a conversa continua
+// aberta (já sem o campo para escrever, e com o motivo no cabeçalho).
 // Quando houver um servidor, avise ele aqui (com fetch) do encerramento.
 const closeChat        = document.getElementById("close-chat");
 const closeChatButton  = document.getElementById("close-chat-button");
 const closeChatConfirm = document.getElementById("close-chat-confirm");
+const closeChatForm    = document.getElementById("close-chat-form");
+const closeChatReasons = document.getElementById("close-chat-reasons");
+const closeChatOk      = document.getElementById("close-chat-ok");
+
+// Os motivos vêm de Configurações → Motivos de encerramento
+// (../../Compartilhado/Scripts/motivos.js).
+
+// A lista é montada de novo a cada vez que a caixinha abre, para já
+// mostrar os motivos criados ou mudados em Configurações
+function renderCloseReasons() {
+  const names = CloseReasons.all().map((reason) => reason.name);
+  closeChatReasons.replaceChildren(...names.map((name) => {
+    const label = document.createElement("label");
+    label.className = "close-chat-reason";
+    const radio = document.createElement("input");
+    radio.type  = "radio";
+    radio.name  = "close-reason";
+    radio.value = name;
+    label.append(radio, name);
+    return label;
+  }));
+}
+
+// Motivo escolhido ("" se nenhum)
+function selectedCloseReason() {
+  const checked = closeChatForm.querySelector("input[name='close-reason']:checked");
+  return checked ? checked.value : "";
+}
 
 function setCloseConfirmOpen(isOpen) {
   closeChatConfirm.hidden = !isOpen;
   closeChatButton.classList.toggle("open", isOpen);
   closeChatButton.setAttribute("aria-expanded", String(isOpen));
+  if (isOpen) {
+    // Sempre começa sem motivo escolhido
+    renderCloseReasons();
+    closeChatForm.reset();
+    closeChatOk.disabled = true;
+  }
 }
 
 closeChatButton.addEventListener("click", () => {
   const willOpen = closeChatConfirm.hidden;
   setCloseConfirmOpen(willOpen);
-  if (willOpen) document.getElementById("close-chat-cancel").focus();
+  // Foco no primeiro motivo (ou no "Cancelar", se não houver nenhum)
+  if (willOpen) (closeChatReasons.querySelector("input") || document.getElementById("close-chat-cancel")).focus();
+});
+
+// Escolher um motivo libera o "Encerrar"
+closeChatReasons.addEventListener("change", () => {
+  closeChatOk.disabled = false;
 });
 
 document.getElementById("close-chat-cancel").addEventListener("click", () => {
@@ -346,9 +430,15 @@ document.getElementById("close-chat-cancel").addEventListener("click", () => {
   closeChatButton.focus();
 });
 
-document.getElementById("close-chat-ok").addEventListener("click", () => {
+closeChatForm.addEventListener("submit", (event) => {
+  event.preventDefault();
   const conversation = openedConversation;
   if (!conversation) return;
+
+  const reason = selectedCloseReason();
+  if (!reason) return;
+  conversation.closeReason = reason;
+  conversation.closedAt    = new Date().toISOString();
 
   // Tira da aba em que está (Ativos, Pendentes, Grupos...) e põe em Fechados
   const position = conversations[currentTab].indexOf(conversation);
@@ -376,17 +466,23 @@ document.addEventListener("keydown", (event) => {
 
 // ---------------------------------------------------------
 // 5. MENSAGEM NOVA DE UM CONTATO
-// receiveMessage("pending", "Maria Souza", { from: "contact", text: "Oi", time: "14:40" })
-// Coloca a mensagem na conversa com esse nome, dentro da aba
-// indicada; se a conversa ainda não existe, cria uma nova.
+// receiveMessage("pending", { name: "Maria Souza", phone: "(11) 91234-5678" },
+//                { from: "contact", text: "Oi", time: "14:40" })
+// Coloca a mensagem na conversa desse telefone (sem telefone, desse
+// nome), dentro da aba indicada; se a conversa ainda não existe, cria
+// uma nova. Também aceita só o nome: receiveMessage("pending", "Maria", ...).
 // A conversa sobe para o topo da lista e, se não estiver aberta,
 // ganha +1 na bolinha de não lidas.
 // Quando houver um servidor, é esta função que deve ser chamada
 // a cada mensagem que chegar.
 // ---------------------------------------------------------
-function receiveMessage(tab, name, message) {
-  const conversation = conversations[tab].find((item) => item.name === name)
-    || { name, unread: 0, messages: [] };
+function receiveMessage(tab, sender, message) {
+  const { name, phone = "" } = typeof sender === "string" ? { name: sender } : sender;
+  const phoneDigits = Contacts.digits(phone);
+  const conversation = conversations[tab].find((item) => phoneDigits
+      ? Contacts.digits(item.phone) === phoneDigits
+      : item.name === name)
+    || { name, phone, unread: 0, messages: [] };
   addMessage(tab, conversation, message);
 }
 
@@ -398,6 +494,7 @@ function addMessage(tab, conversation, message) {
   if (position !== -1) tabList.splice(position, 1); // tira da posição antiga
   tabList.unshift(conversation);                    // e coloca no topo
 
+  contactOf(conversation); // cliente novo já entra na tela Contatos
   conversation.messages = conversation.messages || [];
   conversation.messages.push(message);
   conversation.lastMessage = previewOf(message);
@@ -636,7 +733,8 @@ for (const [kind, input] of Object.entries(fileInputs)) {
 // 8. BOTÃO DE EMOJIS
 // Abre um painel igual ao do WhatsApp: busca, tom de pele, abas de
 // categorias (Recentes, Smileys e pessoas, Animais... Bandeiras) e
-// todos os emojis do Unicode (a lista fica em emojis-dados.js).
+// todos os emojis do Unicode (a lista fica em emojis-dados.js e só é
+// baixada na primeira vez que o painel abre — ver loadEmojiData).
 // Clicar num emoji coloca ele no texto, onde está o cursor; o painel
 // continua aberto para escolher mais. Fecha ao clicar fora, com Esc
 // ou no botão de novo.
@@ -657,15 +755,7 @@ const EMOJI_TAB_ICONS = {
   viagens: "🚗", objetos: "💡", simbolos: "🔣", bandeiras: "🏳️",
 };
 
-// O try/catch evita erro se o navegador bloquear o localStorage
-function readStorage(key) {
-  try { return localStorage.getItem(key); } catch { return null; }
-}
-function writeStorage(key, value) {
-  try { localStorage.setItem(key, value); } catch { /* só não fica salvo */ }
-}
-
-let skinTone     = readStorage(TONE_KEY) || "";
+let skinTone     = store.get(TONE_KEY) || "";
 let emojiBuilt   = false; // o painel só é montado na primeira vez que abre
 let emojiSearchIndex = []; // { button, text } para a busca
 let emojiBody, emojiSearch, emojiRecentGrid, emojiResults, emojiResultsGrid, emojiEmpty;
@@ -680,14 +770,24 @@ function applySkinTone(emoji, tone) {
   return chars[0] + tone + rest.join("");
 }
 
-// Tira acentos e maiúsculas, para "coracao" achar "coração"
-function normalizeText(text) {
-  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-}
 
 // Descobre até que versão do Unicode o computador consegue desenhar.
 // Emojis novos demais apareceriam como um quadradinho, então ficam de fora.
+// O teste é demorado, então o resultado fica guardado no navegador e só
+// é refeito quando o navegador/sistema muda (outro "userAgent").
+const EMOJI_VERSIONS_KEY = "conversas.emojiVersoes";
+
 function getSupportedEmojiVersions() {
+  const saved = store.getJSON(EMOJI_VERSIONS_KEY);
+  if (saved && saved.agent === navigator.userAgent && Array.isArray(saved.versions)) {
+    return new Set(saved.versions);
+  }
+  const supported = testEmojiVersions();
+  store.setJSON(EMOJI_VERSIONS_KEY, { agent: navigator.userAgent, versions: [...supported] });
+  return supported;
+}
+
+function testEmojiVersions() {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 40;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -789,7 +889,7 @@ function buildEmojiPanel() {
     option.classList.toggle("selected", tone === skinTone);
     option.addEventListener("click", () => {
       skinTone = tone;
-      writeStorage(TONE_KEY, tone);
+      store.set(TONE_KEY, tone);
       toneToggle.textContent = applySkinTone("✋", tone);
       toneMenu.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", b === option));
       // Troca o tom de todos os emojis que aceitam tom
@@ -838,6 +938,13 @@ function buildEmojiPanel() {
       grid.append(button);
       emojiSearchIndex.push({ emoji, name, tone: tone === "1", text: normalizeText(`${name} ${keywords}`) });
     });
+    // O navegador só desenha as categorias que estão aparecendo (ver
+    // content-visibility no styles.css). Para a rolagem e as abas
+    // continuarem certas, ele precisa saber a altura das que não desenhou:
+    // título (30px) + linhas de 9 emojis (38px cada).
+    const rows = Math.ceil(grid.children.length / 9);
+    section.style.containIntrinsicSize = `auto ${30 + rows * 38}px`;
+    section.classList.add("emoji-section-lazy");
     emojiBody.append(section);
   });
 
@@ -907,16 +1014,12 @@ function runEmojiSearch() {
 
 // Recentes: os últimos emojis usados, guardados no navegador
 function getRecentEmojis() {
-  try {
-    return JSON.parse(readStorage(RECENT_KEY)) || [];
-  } catch {
-    return [];
-  }
+  const list = store.getJSON(RECENT_KEY);
+  return Array.isArray(list) ? list : [];
 }
 
 function saveRecentEmoji(emoji) {
-  const list = [emoji, ...getRecentEmojis().filter((item) => item !== emoji)].slice(0, RECENT_MAX);
-  writeStorage(RECENT_KEY, JSON.stringify(list));
+  store.setJSON(RECENT_KEY, [emoji, ...getRecentEmojis().filter((item) => item !== emoji)].slice(0, RECENT_MAX));
 }
 
 // A lista de recentes só é redesenhada ao abrir o painel,
@@ -945,9 +1048,77 @@ function setEmojiPanelOpen(isOpen) {
   }
 }
 
-emojiToggle.addEventListener("click", () => {
+// A lista de emojis (emojis-dados.js, uns 180 KB) só é baixada quando
+// precisa, para a tela de Conversas abrir mais rápido. Começa a baixar
+// já quando o mouse passa por cima do botão, para o painel abrir na hora.
+let emojiDataLoading = null;
+function loadEmojiData() {
+  if (!emojiDataLoading) {
+    emojiDataLoading = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "emojis-dados.js";
+      script.onload = resolve;
+      script.onerror = () => {
+        emojiDataLoading = null; // deixa tentar de novo no próximo clique
+        script.remove();
+        reject(new Error("não foi possível carregar os emojis"));
+      };
+      document.body.append(script);
+    });
+  }
+  return emojiDataLoading;
+}
+// Prepara o painel inteiro (baixa a lista e monta os emojis) sem mostrar,
+// para o clique no botão abrir na hora.
+function prepareEmojiPanel() {
+  loadEmojiData()
+    .then(() => {
+      if (emojiBuilt) return;
+      buildEmojiPanel();
+      whenIdle(warmUpEmojiImages);
+    })
+    .catch(() => {}); // sem a lista, tenta de novo no clique
+}
+
+// Na primeira vez que um emoji colorido aparece, o navegador precisa
+// "desenhar" a imagem dele, e isso é lento (o painel demorava quase
+// 1 segundo para abrir). Aqui o próprio painel é mostrado por um
+// instante, invisível e atrás da página; quando a pessoa abrir, o
+// navegador já tem as imagens prontas.
+function warmUpEmojiImages() {
+  if (!emojiPanel.hidden) return; // já está aberto de verdade
+  const home = emojiPanel.parentElement;
+  const next = emojiPanel.nextSibling;
+  emojiPanel.classList.add("emoji-warmup");
+  emojiPanel.setAttribute("aria-hidden", "true");
+  emojiPanel.hidden = false;
+  document.body.append(emojiPanel);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    // Se a pessoa abriu o painel bem neste instante, ele continua aberto
+    emojiPanel.hidden = !emojiToggle.classList.contains("open");
+    emojiPanel.classList.remove("emoji-warmup");
+    emojiPanel.removeAttribute("aria-hidden");
+    home.insertBefore(emojiPanel, next);
+  }));
+}
+
+// Prepara quando o computador estiver livre, depois que a tela abriu
+// (ou antes, se o mouse passar por cima do botão)
+const whenIdle = window.requestIdleCallback || ((callback) => setTimeout(callback, 1000));
+window.addEventListener("load", () => whenIdle(prepareEmojiPanel, { timeout: 3000 }), { once: true });
+["pointerenter", "focus"].forEach((type) =>
+  emojiToggle.addEventListener(type, prepareEmojiPanel, { once: true }));
+
+emojiToggle.addEventListener("click", async () => {
   const willOpen = emojiPanel.hidden;
   setAttachMenuOpen(false); // só um dos dois abertos por vez
+  if (willOpen) {
+    try {
+      await loadEmojiData();
+    } catch {
+      return; // sem a lista não dá para montar o painel
+    }
+  }
   setEmojiPanelOpen(willOpen);
   if (willOpen) emojiSearch.focus({ preventScroll: true });
 });
@@ -1071,11 +1242,79 @@ document.addEventListener("keydown", (event) => {
 
 
 // ---------------------------------------------------------
-// 10. MONTANDO A TELA
+// 10. PERFIL DO CONTATO (painel à direita da conversa)
+// Clicar no nome/bolinha em cima da conversa abre o perfil do
+// contato: nome, telefone, e-mail, empresa, etiquetas e anotações.
+// O perfil é o mesmo da tela Contatos (../../Compartilhado/Scripts/perfil-contato.js):
+// editou aqui, muda lá. Grupos não têm perfil.
+// Em telas médias o painel fica por cima da conversa; no celular,
+// ocupa a tela toda (o × volta para a conversa).
+// ---------------------------------------------------------
+const chatLayout   = document.getElementById("chat-layout");
+const contactPanel = document.getElementById("contact-panel");
+
+const profile = createContactProfile(contactPanel, {
+  onSaved() {
+    renderChatHeader(); // nome novo em cima da conversa
+    renderList();       // e na lista
+  },
+  onClose() {
+    setProfileOpen(false);
+    chatContact.focus();
+  },
+  link: (contact) => ({ href: `../Contatos/index.html?id=${contact.id}`, text: "Abrir em Contatos →" }),
+});
+
+function isProfileOpen() {
+  return !contactPanel.hidden;
+}
+
+function showProfile(conversation) {
+  const contact = contactOf(conversation);
+  if (contact) profile.show(contact.id);
+}
+
+function setProfileOpen(isOpen) {
+  contactPanel.hidden = !isOpen;
+  chatLayout.classList.toggle("profile-open", isOpen);
+  chatContact.setAttribute("aria-expanded", String(isOpen));
+}
+
+chatContact.addEventListener("click", () => {
+  if (!openedConversation || chatContact.disabled) return;
+  if (isProfileOpen()) {
+    setProfileOpen(false);
+    return;
+  }
+  showProfile(openedConversation);
+  setProfileOpen(true);
+});
+
+// Esc dentro do perfil fecha ele e volta para o nome da conversa
+contactPanel.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    setProfileOpen(false);
+    chatContact.focus();
+  }
+});
+
+// Contatos mudaram em outra aba (ex.: na tela Contatos): atualiza os nomes.
+// O perfil aberto não é recarregado, para não apagar o que está sendo digitado.
+Contacts.onChange(() => {
+  renderList();
+  renderChatHeader();
+});
+
+
+// ---------------------------------------------------------
+// 11. MONTANDO A TELA
 // Sem aba no endereço, começa em "Ativos".
 // ---------------------------------------------------------
 const tabFromUrl = new URLSearchParams(location.search).get("aba");
 searchInput.value = new URLSearchParams(location.search).get("busca") || "";
+
+// Todo cliente das conversas (de qualquer aba) vira um contato na tela Contatos
+Object.values(conversations).flat().forEach(contactOf);
 
 renderCounts();
 selectTab(Object.hasOwn(TABS, tabFromUrl || "") ? tabFromUrl : "active");
